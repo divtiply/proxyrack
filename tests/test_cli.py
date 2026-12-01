@@ -39,12 +39,12 @@ def test_networks_list_json():
     assert '"mobile"' in result.output
 
 
-def test_config_set_get_roundtrip():
-    result = runner.invoke(app, ["config", "set", "username", "bob"])
+def test_config_timeout_roundtrip():
+    result = runner.invoke(app, ["config", "set", "timeout", "15"])
     assert result.exit_code == 0
-    result = runner.invoke(app, ["config", "get", "username"])
+    result = runner.invoke(app, ["config", "get", "timeout"])
     assert result.exit_code == 0
-    assert result.output.strip() == "bob"
+    assert result.output.strip() == "15.0"
 
 
 def test_config_set_rejects_unknown_key():
@@ -53,33 +53,228 @@ def test_config_set_rejects_unknown_key():
     assert "unknown setting" in str(result.exception)
 
 
-def test_config_get_masks_api_key():
-    runner.invoke(app, ["config", "set", "api-key", "supersecret123"])
-    result = runner.invoke(app, ["config", "get", "api-key"])
+def test_config_set_rejects_credentials_key():
+    result = runner.invoke(app, ["config", "set", "username", "bob"])
+    assert result.exit_code == 1
+    assert "profile add" in str(result.exception)
+
+
+def test_profile_add_with_flags():
+    result = runner.invoke(
+        app,
+        ["profile", "add", "main", "--username", "user", "--api-key", "secret123"],
+    )
     assert result.exit_code == 0
-    assert "supersecret123" not in result.output
-    assert "supe" in result.output
-
-
-def test_config_show_masks_api_key():
-    runner.invoke(app, ["config", "set", "api-key", "supersecret123"])
-    result = runner.invoke(app, ["config", "show"])
+    result = runner.invoke(app, ["profile", "list"])
     assert result.exit_code == 0
-    assert "supersecret123" not in result.output
+    assert "user" in result.output
+    assert "secret123" not in result.output
 
 
-def test_config_set_rejects_unknown_network():
-    result = runner.invoke(app, ["config", "set", "default-network", "bogus"])
+def test_profile_add_interactive_missing_values():
+    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n")
+    assert result.exit_code == 0
+    result = runner.invoke(app, ["profile", "list"])
+    assert "secret123" not in result.output
+
+
+def test_profile_add_rejects_bad_name():
+    result = runner.invoke(app, ["profile", "add", "bad name"])
+    assert result.exit_code == 1
+    assert "invalid profile name" in str(result.exception)
+
+
+def test_profile_add_rejects_unknown_network():
+    result = runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "u",
+            "--api-key",
+            "k",
+            "--default-network",
+            "bogus",
+        ],
+    )
     assert result.exit_code == 1
     assert "unknown network" in str(result.exception)
 
 
-def test_proxy_url_composes_from_config():
-    runner.invoke(app, ["config", "set", "username", "user"])
-    runner.invoke(app, ["config", "set", "api-key", "pass"])
+def test_profile_add_overwrite_needs_confirmation():
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    result = runner.invoke(
+        app, ["profile", "add", "main", "--username", "b", "--api-key", "k2"], input="n\n"
+    )
+    assert result.exit_code != 0
+    result = runner.invoke(
+        app, ["profile", "add", "main", "--username", "b", "--api-key", "k2", "--force"]
+    )
+    assert result.exit_code == 0
+    result = runner.invoke(app, ["profile", "list"])
+    assert "b" in result.output
+
+
+def test_profile_use_sets_default():
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"])
+    result = runner.invoke(app, ["profile", "use", "work"])
+    assert result.exit_code == 0
+    result = runner.invoke(app, ["profile", "list"])
+    assert result.exit_code == 0
+
+
+def test_profile_use_unknown_fails():
+    result = runner.invoke(app, ["profile", "use", "nope"])
+    assert result.exit_code == 1
+    assert "unknown profile" in str(result.exception)
+
+
+def test_profile_remove_default_forbidden():
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"])
+    runner.invoke(app, ["profile", "use", "main"])
+    result = runner.invoke(app, ["profile", "remove", "main", "--yes"])
+    assert result.exit_code == 1
+    assert "default profile" in str(result.exception)
+    result = runner.invoke(app, ["profile", "remove", "work", "--yes"])
+    assert result.exit_code == 0
+
+
+def test_profile_remove_needs_confirmation():
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    result = runner.invoke(app, ["profile", "remove", "main"], input="n\n")
+    assert result.exit_code != 0
+
+
+def test_single_profile_fallback_and_network_from_profile():
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "u",
+            "--api-key",
+            "p",
+            "--default-network",
+            "mobile",
+        ],
+    )
+    result = runner.invoke(app, ["proxy-url", "--format", "host-port"])
+    assert result.exit_code == 0
+    assert "mobile.residential.proxyrack.net:9000" in result.output
+
+
+def test_profile_flag_selects_network():
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "u",
+            "--api-key",
+            "p",
+            "--default-network",
+            "mobile",
+        ],
+    )
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "work",
+            "--username",
+            "u",
+            "--api-key",
+            "p",
+            "--default-network",
+            "usa-static",
+        ],
+    )
+    result = runner.invoke(app, ["--profile", "work", "proxy-url", "--format", "host-port"])
+    assert result.exit_code == 0
+    assert "usa.static.proxyrack.net:10000" in result.output
+
+
+def test_profile_env_selects(monkeypatch):
+    monkeypatch.setenv("PROXYRACK_PROFILE", "work")
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "u",
+            "--api-key",
+            "p",
+            "--default-network",
+            "mobile",
+        ],
+    )
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "work",
+            "--username",
+            "u",
+            "--api-key",
+            "p",
+            "--default-network",
+            "usa-static",
+        ],
+    )
+    result = runner.invoke(app, ["proxy-url", "--format", "host-port"])
+    assert result.exit_code == 0
+    assert "usa.static.proxyrack.net:10000" in result.output
+
+
+def test_unknown_profile_flag_fails(monkeypatch):
+    set_credentials(monkeypatch)
+    result = runner.invoke(app, ["--profile", "nope", "sessions", "list"])
+    assert result.exit_code == 1
+    assert "unknown profile" in str(result.exception)
+
+
+def test_config_show_includes_current_profile():
+    runner.invoke(
+        app,
+        ["profile", "add", "main", "--username", "user", "--api-key", "supersecret123"],
+    )
+    runner.invoke(app, ["profile", "use", "main"])
+    result = runner.invoke(app, ["config", "show"])
+    assert result.exit_code == 0
+    assert "user" in result.output
+    assert "supersecret123" not in result.output
+
+
+def test_proxy_url_composes_from_profile():
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "user",
+            "--api-key",
+            "pass",
+            "--default-network",
+            "mobile",
+        ],
+    )
     result = runner.invoke(
         app,
-        ["proxy-url", "--network", "mobile", "--country", "us", "--session", "s1"],
+        ["proxy-url", "--country", "us", "--session", "s1"],
     )
     assert result.exit_code == 0
     assert "user;session=s1;country=us:pass@mobile.residential.proxyrack.net:9000" in result.output

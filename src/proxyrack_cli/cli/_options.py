@@ -5,8 +5,15 @@ from typing import Annotated
 import typer
 
 from proxyrack_cli.account import AccountClient
-from proxyrack_cli.cli._context import is_verbose
-from proxyrack_cli.config import load_settings, resolve_credentials, resolve_network
+from proxyrack_cli.cli._context import get_profile_name, is_verbose
+from proxyrack_cli.config import (
+    Profile,
+    Settings,
+    load_settings,
+    resolve_credentials,
+    resolve_network,
+    resolve_profile,
+)
 from proxyrack_cli.proxy_control import ProxyControlClient
 
 NetworkOption = Annotated[
@@ -27,6 +34,10 @@ ApiKeyOption = Annotated[
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
 
 
+def current_profile(settings: Settings) -> Profile | None:
+    return resolve_profile(get_profile_name(), settings)
+
+
 def make_proxy_control_client(
     network: str | None,
     proxy: str | None,
@@ -34,8 +45,9 @@ def make_proxy_control_client(
     api_key: str | None,
 ) -> ProxyControlClient:
     settings = load_settings()
-    host, port = resolve_network(network, proxy, settings)
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings)
+    profile = current_profile(settings)
+    host, port = resolve_network(network, proxy, settings, profile)
+    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
     return ProxyControlClient(
         resolved_username,
         resolved_api_key,
@@ -48,7 +60,8 @@ def make_proxy_control_client(
 
 def make_account_client(username: str | None, api_key: str | None) -> AccountClient:
     settings = load_settings()
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings)
+    profile = current_profile(settings)
+    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
     return AccountClient(
         resolved_username,
         resolved_api_key,

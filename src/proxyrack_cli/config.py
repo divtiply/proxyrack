@@ -1,11 +1,14 @@
 """Configuration file handling and layered credential/network resolution.
 
-Resolution order: explicit CLI flags -> environment variables -> config file.
+Resolution order for credentials: CLI flags -> environment variables -> profile.
+The selected profile is itself resolved from: --profile flag -> PROXYRACK_PROFILE
+-> default_profile setting -> the only profile when exactly one exists.
 """
 
 import os
+import re
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import tomli_w
@@ -17,23 +20,30 @@ from proxyrack_cli.networks import NETWORKS
 CONFIG_DIR_ENV = "PROXYRACK_CONFIG_DIR"
 ENV_USERNAME = "PROXYRACK_USERNAME"
 ENV_API_KEY = "PROXYRACK_API_KEY"
+ENV_PROFILE = "PROXYRACK_PROFILE"
 CONFIG_FILE_NAME = "config.toml"
 
-# CLI-facing key -> Settings field
+PROFILE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+# CLI-facing global setting key -> Settings field
 SETTING_KEYS = {
-    "username": "username",
-    "api-key": "api_key",
-    "default-network": "default_network",
     "timeout": "timeout",
 }
 
 
 @dataclass
-class Settings:
+class Profile:
+    name: str
     username: str | None = None
     api_key: str | None = None
     default_network: str | None = None
+
+
+@dataclass
+class Settings:
+    default_profile: str | None = None
     timeout: float = 30.0
+    profiles: dict[str, Profile] = field(default_factory=dict)
 
 
 def config_dir() -> Path:
@@ -51,54 +61,107 @@ def load_settings(path: Path | None = None) -> Settings:
         return Settings()
     with file.open("rb") as handle:
         data = tomllib.load(handle)
+    profiles: dict[str, Profile] = {}
+    for name, table in data.get("profiles", {}).items():
+        if not isinstance(table, dict):
+            continue
+        profiles[str(name)] = Profile(
+            name=str(name),
+            username=_optional_str(table.get("username")),
+            api_key=_optional_str(table.get("api_key")),
+            default_network=_optional_str(table.get("default_network")),
+        )
     return Settings(
-        username=_optional_str(data.get("username")),
-        api_key=_optional_str(data.get("api_key")),
-        default_network=_optional_str(data.get("default_network")),
+        default_profile=_optional_str(data.get("default_profile")),
         timeout=float(data.get("timeout", 30.0)),
+        profiles=profiles,
     )
 
 
 def save_settings(settings: Settings, path: Path | None = None) -> Path:
     file = path or config_path()
     file.parent.mkdir(parents=True, exist_ok=True)
-    data = asdict(settings)
-    data = {key: value for key, value in data.items() if value is not None}
+    data: dict = {"timeout": settings.timeout}
+    if settings.default_profile is not None:
+        data["default_profile"] = settings.default_profile
+    if settings.profiles:
+        data["profiles"] = {
+            name: {
+                key: value
+                for key, value in asdict(profile).items()
+                if key != "name" and value is not None
+            }
+            for name, profile in settings.profiles.items()
+        }
     with file.open("wb") as handle:
         tomli_w.dump(data, handle)
     return file
 
 
+def validate_profile_name(name: str) -> str:
+    if not PROFILE_NAME_PATTERN.match(name):
+        raise ProxyrackError(
+            f"invalid profile name {name!r}; use letters, digits, '-' or '_' "
+            "(must start with a letter or digit)"
+        )
+    return name
+
+
+def resolve_profile(explicit_name: str | None, settings: Settings) -> Profile | None:
+    name = explicit_name or os.environ.get(ENV_PROFILE) or settings.default_profile
+    if name is not None:
+        profile = settings.profiles.get(name)
+        if profile is None:
+            known = ", ".join(sorted(settings.profiles)) or "(none configured)"
+            raise ProxyrackError(f"unknown profile {name!r}; known profiles: {known}")
+        return profile
+    if len(settings.profiles) == 1:
+        return next(iter(settings.profiles.values()))
+    if settings.profiles:
+        known = ", ".join(sorted(settings.profiles))
+        raise ProxyrackError(
+            "no profile selected: pass --profile NAME, set PROXYRACK_PROFILE, "
+            f"or run `proxyrack profile use NAME` (known profiles: {known})"
+        )
+    return None
+
+
 def resolve_credentials(
-    username: str | None, api_key: str | None, settings: Settings
+    username: str | None, api_key: str | None, settings: Settings, profile: Profile | None
 ) -> tuple[str, str]:
-    resolved_username = username or os.environ.get(ENV_USERNAME) or settings.username or None
-    resolved_api_key = api_key or os.environ.get(ENV_API_KEY) or settings.api_key or None
-    if resolved_username is None or resolved_api_key is None:
-        missing = [
-            name
-            for name, value in (
-                ("username", resolved_username),
-                ("api_key", resolved_api_key),
-            )
-            if value is None
-        ]
+    resolved_username = (
+        username or os.environ.get(ENV_USERNAME) or (profile.username if profile else None)
+    )
+    resolved_api_key = (
+        api_key or os.environ.get(ENV_API_KEY) or (profile.api_key if profile else None)
+    )
+    missing = [
+        name
+        for name, value in (
+            ("username", resolved_username),
+            ("api_key", resolved_api_key),
+        )
+        if not value
+    ]
+    if missing:
         raise ProxyrackError(
             f"missing credentials: {', '.join(missing)} "
             "(pass --username/--api-key, set PROXYRACK_USERNAME/PROXYRACK_API_KEY, "
-            "or run `proxyrack config set`)"
+            "or run `proxyrack profile add`)"
         )
-    return resolved_username, resolved_api_key
+    return str(resolved_username), str(resolved_api_key)
 
 
-def resolve_network(network: str | None, proxy: str | None, settings: Settings) -> tuple[str, int]:
+def resolve_network(
+    network: str | None, proxy: str | None, settings: Settings, profile: Profile | None
+) -> tuple[str, int]:
     if proxy:
         return _parse_proxy(proxy)
-    key = network or settings.default_network
+    key = network or (profile.default_network if profile else None)
     if not key:
         raise ProxyrackError(
-            "no proxy network selected: pass --network or --proxy, "
-            "or set one with `proxyrack config set default-network <key>` "
+            "no proxy network selected: pass --network or --proxy, or save one with "
+            "`proxyrack profile add NAME --default-network <key>` "
             f"(known networks: {', '.join(sorted(NETWORKS))})"
         )
     if key not in NETWORKS:

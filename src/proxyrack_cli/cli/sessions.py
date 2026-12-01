@@ -9,6 +9,7 @@ from proxyrack_cli.cli._options import (
     NetworkOption,
     ProxyOption,
     UsernameOption,
+    current_profile,
     make_proxy_control_client,
 )
 from proxyrack_cli.cli.output import console, print_json, print_table
@@ -71,8 +72,9 @@ def release_cmd(
     if (port is None) == (not release_all):
         raise ProxyrackError("specify exactly one of --port <N> or --all")
     settings = load_settings()
-    host, base_port = resolve_network(network, proxy, settings)
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings)
+    profile = current_profile(settings)
+    host, base_port = resolve_network(network, proxy, settings, profile)
+    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
     with ProxyControlClient(
         resolved_username,
         resolved_api_key,

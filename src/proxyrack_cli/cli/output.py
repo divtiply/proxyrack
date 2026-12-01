@@ -17,6 +17,12 @@ def print_raw(value: Any) -> None:
     console.print(str(value), soft_wrap=True, markup=False)
 
 
+def mask_secret(value: str) -> str:
+    if len(value) <= 4:
+        return "…"
+    return value[:4] + "…"
+
+
 def _cell(value: Any) -> str:
     if value is None:
         return ""

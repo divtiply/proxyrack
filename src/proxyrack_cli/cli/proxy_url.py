@@ -7,6 +7,7 @@ from proxyrack_cli.cli._options import (
     NetworkOption,
     ProxyOption,
     UsernameOption,
+    current_profile,
 )
 from proxyrack_cli.cli.output import print_raw
 from proxyrack_cli.config import load_settings, resolve_credentials, resolve_network
@@ -59,7 +60,8 @@ def proxy_url(
 ) -> None:
     """Compose a ready-to-use proxy URL (local only, no API call)."""
     settings = load_settings()
-    host, base_port = resolve_network(network, proxy, settings)
+    profile = current_profile(settings)
+    host, base_port = resolve_network(network, proxy, settings, profile)
     effective_port = port if port is not None else base_port
     options = ProxyUrlOptions(
         session=session,
@@ -78,7 +80,9 @@ def proxy_url(
     options.params()  # validate before touching credentials
     resolved_username, resolved_api_key = "", ""
     if fmt != "host-port":
-        resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings)
+        resolved_username, resolved_api_key = resolve_credentials(
+            username, api_key, settings, profile
+        )
     result = compose_proxy_url(
         resolved_username,
         resolved_api_key,

@@ -26,16 +26,29 @@ uv run proxyrack --help
 
 ## Configuration
 
-Credentials resolve in layers: CLI flags (`--username`, `--api-key`) -> environment (`PROXYRACK_USERNAME`, `PROXYRACK_API_KEY`) -> config file.
+Credentials are stored as **profiles** — saved sets of `username` + `api-key` (+ optional default network) for any number of Proxyrack accounts.
 
 ```sh
-proxyrack config set username <username>
-proxyrack config set api-key <api key>
-proxyrack config set default-network unmetered   # optional
-proxyrack config show
+proxyrack profile add main                # asks for username, api-key (hidden)
+proxyrack profile add work --username <u> --api-key <k> --default-network mobile
+proxyrack profile use main                # set the default profile
+proxyrack profile list                    # names, masked keys, default marker
+proxyrack profile remove work --yes
 ```
 
-Config file path: `proxyrack config path` (TOML; override the directory with `PROXYRACK_CONFIG_DIR`).
+Profile selection order: `--profile NAME` flag → `PROXYRACK_PROFILE` env var → `default_profile` in the config file → the only profile when exactly one exists. Credentials resolve: `--username/--api-key` flags → `PROXYRACK_USERNAME`/`PROXYRACK_API_KEY` env vars → the selected profile (env wins over the profile, so CI scripts can inject credentials on top).
+
+Per-account settings live in the profile (`default_network`); global settings in `proxyrack config` (`timeout`). Config file path: `proxyrack config path` (TOML; override the directory with `PROXYRACK_CONFIG_DIR`).
+
+```toml
+default_profile = "main"
+timeout = 30.0
+
+[profiles.main]
+username = "..."
+api_key = "..."
+default_network = "unmetered"
+```
 
 ## Usage
 

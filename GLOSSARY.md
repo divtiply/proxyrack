@@ -50,6 +50,10 @@ The direct HTTPS API at `app.proxyrack.com/api/u`, authenticated with account us
 
 ### Account management
 
+**Profile**:
+A saved set of CLI credentials (username and **API Key**, optionally a default **Network**) representing one Proxyrack account on this machine.
+_Avoid_: account (when talking about CLI-side switching), identity
+
 **Sub-User**:
 An account created under the main account, granted selected access to services.
 

@@ -1,16 +1,17 @@
 import typer
 
-from proxyrack_cli.cli.output import print_raw, print_table
+from proxyrack_cli.cli._context import get_profile_name
+from proxyrack_cli.cli.output import mask_secret, print_raw, print_table
 from proxyrack_cli.config import (
     SETTING_KEYS,
     config_path,
     load_settings,
+    resolve_profile,
     save_settings,
 )
 from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.networks import NETWORKS
 
-app = typer.Typer(help="Manage CLI configuration", no_args_is_help=True)
+app = typer.Typer(help="Manage global CLI settings", no_args_is_help=True)
 
 
 @app.command("set")
@@ -20,20 +21,18 @@ def set_cmd(
 ) -> None:
     field = SETTING_KEYS.get(key)
     if field is None:
-        raise ProxyrackError(f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}")
-    if field == "default_network" and value not in NETWORKS:
         raise ProxyrackError(
-            f"unknown network {value!r}; known networks: {', '.join(sorted(NETWORKS))}"
+            f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
+            "Credentials live in profiles: `proxyrack profile add NAME`."
         )
-    if field == "timeout":
-        try:
-            parsed = float(value)
-        except ValueError:
-            raise ProxyrackError(f"invalid timeout {value!r}; expected seconds") from None
-        if parsed <= 0:
-            raise ProxyrackError("timeout must be positive")
+    try:
+        parsed = float(value)
+    except ValueError:
+        raise ProxyrackError(f"invalid timeout {value!r}; expected seconds") from None
+    if parsed <= 0:
+        raise ProxyrackError("timeout must be positive")
     settings = load_settings()
-    setattr(settings, field, float(value) if field == "timeout" else value)
+    setattr(settings, field, parsed)
     path = save_settings(settings)
     print_raw(f"saved {key} to {path}")
 
@@ -42,22 +41,29 @@ def set_cmd(
 def get_cmd(key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}")) -> None:
     field = SETTING_KEYS.get(key)
     if field is None:
-        raise ProxyrackError(f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}")
+        raise ProxyrackError(
+            f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
+            "Credentials live in profiles: `proxyrack profile add NAME`."
+        )
     settings = load_settings()
-    value = getattr(settings, field)
-    if value is None:
-        print_raw("(not set)")
-        return
-    if field == "api_key":
-        print_raw(_mask(str(value)))
-        return
-    print_raw(str(value))
+    print_raw(str(getattr(settings, field)))
 
 
 @app.command("show")
 def show_cmd() -> None:
     settings = load_settings()
-    rows = [(key, getattr(settings, field)) for key, field in SETTING_KEYS.items()]
+    profile = resolve_profile(get_profile_name(), settings)
+    rows: list[tuple[str, object]] = [
+        ("timeout", settings.timeout),
+        ("default_profile", settings.default_profile),
+    ]
+    if profile is not None:
+        rows += [
+            ("profile", profile.name),
+            ("profile.username", profile.username),
+            ("profile.api-key", mask_secret(profile.api_key) if profile.api_key else None),
+            ("profile.default-network", profile.default_network),
+        ]
     print_table(
         "Configuration",
         [("Key", lambda row: row[0]), ("Value", lambda row: _display(row))],
@@ -74,12 +80,6 @@ def _display(row: tuple[str, object]) -> str:
     key, value = row
     if value is None:
         return "(not set)"
-    if key == "api-key":
-        return _mask(str(value))
+    if key == "profile.api-key":
+        return str(value)
     return str(value)
-
-
-def _mask(value: str) -> str:
-    if len(value) <= 4:
-        return "…"
-    return value[:4] + "…"
