@@ -55,6 +55,10 @@ _Avoid_: proxy IP, outbound IP
 The number of connections currently open from the account, as seen by Proxyrack.
 _Avoid_: concurrent (as a noun), threads
 
+**Blocklist**:
+The pool's proactive restrictions on proxied traffic: blocked destination ports (email, remote shell, database, P2P) and blocked Domains (financial sites, any URL containing "bank", .gov sites), maintained by Proxyrack and lifted only through support review.
+_Avoid_: firewall, blacklist
+
 ### Geo-targeting
 
 **Geo-Targeting**:
