@@ -1,0 +1,133 @@
+import json
+
+import pytest
+
+from proxyrack_cli.errors import ApiError
+from proxyrack_cli.proxy_control import ProxyControlClient, build_proxy_url
+
+SAMPLE_SESSIONS = [
+    {
+        "id": "10000",
+        "port": 10000,
+        "expireTime": "2024-03-19T14:23:38Z",
+        "requestParams": {"autoReplace": "none", "ttl": "60s"},
+        "proxy": {"online": True, "id": ""},
+    },
+    {
+        "id": "10001",
+        "port": 10001,
+        "expireTime": "2024-03-19T14:32:36Z",
+        "requestParams": {
+            "autoReplace": "city",
+            "country": "fr",
+            "timeout": "15s",
+            "ttl": "600s",
+        },
+        "proxy": {
+            "online": True,
+            "id": "PRG5SEZ0GY",
+            "ip": "88.175.18.203",
+            "country": "FR",
+            "city": "Briare",
+            "isp": "Free SAS",
+        },
+    },
+]
+
+
+def make_client() -> ProxyControlClient:
+    return ProxyControlClient("user", "key", "unmetered.residential.proxyrack.net", 10000)
+
+
+def test_build_proxy_url_quotes_special_characters():
+    url = build_proxy_url("user;country=us", "p@ss", "host.example", 1000)
+    assert url == "http://user%3Bcountry%3Dus:p%40ss@host.example:1000"
+
+
+def test_list_sessions_returns_raw_json(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
+    with make_client() as client:
+        raw = client.list_sessions()
+    assert raw == SAMPLE_SESSIONS
+
+
+def test_release_sends_get(httpx2_mock):
+    route = httpx2_mock.get("http://api.proxyrack.net/release").respond(json={"success": True})
+    with make_client() as client:
+        raw = client.release()
+    assert raw == {"success": True}
+    assert route.calls.last.request.method == "GET"
+
+
+def test_release_all(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/release_all").respond(json={"success": True})
+    with make_client() as client:
+        assert client.release_all() == {"success": True}
+
+
+def test_concurrent_parses_plain_text(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/concurrent").respond(text="40")
+    with make_client() as client:
+        assert client.concurrent() == 40
+
+
+def test_rate_limit_error_includes_retry_after(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/concurrent").respond(
+        status_code=429,
+        headers={"Retry-After": "30"},
+        json={"message": "too many requests"},
+    )
+    with make_client() as client, pytest.raises(ApiError) as exc_info:
+        client.concurrent()
+    assert exc_info.value.status_code == 429
+    assert exc_info.value.retry_after == "30"
+    assert "retry after 30s" in str(exc_info.value)
+
+
+def test_create_temp_password_sends_string_expire_time(httpx2_mock):
+    route = httpx2_mock.post("http://api.proxyrack.net/v1-beta/passwords").respond(
+        json={
+            "id": "PiAJYwAIg",
+            "label": "temp password",
+            "password": "temp-b65c8f",
+            "expiration": {"time": "2024-03-11T14:09Z", "seconds": 299},
+        }
+    )
+    with make_client() as client:
+        raw = client.create_temp_password("temp password", ttl_seconds=300)
+    assert raw["password"] == "temp-b65c8f"
+    body = json.loads(route.calls.last.request.read())
+    assert body == {"label": "temp password", "expireTime": "300"}
+
+
+def test_list_temp_passwords(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/passwords").respond(
+        json=[{"id": "ekgDFh1Ig", "label": "password1"}]
+    )
+    with make_client() as client:
+        raw = client.list_temp_passwords()
+    assert raw[0]["id"] == "ekgDFh1Ig"
+
+
+def test_active_connections(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/active-conns").respond(
+        json=[
+            {
+                "createTime": "2024-03-19T14:35:50Z",
+                "sourceAddr": "127.0.0.1:0",
+                "destAddr": "api.proxyrack.net:80",
+            }
+        ]
+    )
+    with make_client() as client:
+        raw = client.list_active_connections()
+    assert raw[0]["destAddr"] == "api.proxyrack.net:80"
+
+
+def test_stats(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/stats").respond(
+        json={"release": {"count": 0, "limit": 70}}
+    )
+    with make_client() as client:
+        raw = client.stats()
+    assert raw["release"]["limit"] == 70

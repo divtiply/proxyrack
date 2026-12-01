@@ -1,0 +1,61 @@
+# Proxyrack CLI
+
+Single context for a Python API wrapper and CLI client for the Proxyrack proxy service.
+
+## Language
+
+### Proxying
+
+**Network**:
+A proxy product endpoint (host plus default port) such as `unmetered.residential.proxyrack.net:10000`, selected by subscription type.
+_Avoid_: product, plan, endpoint (when unqualified)
+
+**Port**:
+A numbered access point on a **Network**; either a **Sticky Port** or a **Random Port**.
+
+**Sticky Port**:
+A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**.
+
+**Random Port**:
+A **Port** whose requests get a fresh proxy IP each time, with no session.
+
+**Sticky Session**:
+A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL and request parameters (geo-targeting, timeout, auto-replace).
+
+**Release**:
+Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour per account.
+
+**Thread Usage**:
+The number of connections currently open from the account, as seen by Proxyrack.
+_Avoid_: concurrent (as a noun), threads
+
+### Credentials
+
+**API Key**:
+The account credential used as the proxy password in proxy authentication. An account may hold several active keys.
+_Avoid_: password (when unqualified), token
+
+**Temporary Password**:
+A short-lived generated credential for proxy authentication, carrying a label and an expiry time.
+_Avoid_: temp key, temporary API key
+
+### API surfaces
+
+**Proxy-Control API**:
+Commands sent to `api.proxyrack.net` through the proxy tunnel itself, authenticated with proxy credentials; covers sessions, releases, thread usage, stats, and temporary passwords.
+_Avoid_: REST API, v1-beta
+
+**Account API**:
+The direct HTTPS API at `app.proxyrack.com/api/u`, authenticated with account username and **API Key** headers; manages sub-users and shared access.
+
+### Account management
+
+**Sub-User**:
+An account created under the main account, granted selected access to services.
+
+**Shared Access**:
+A grant of a **Service**'s units (and, for non-data services, speed) to a **Sub-User**.
+
+**Service**:
+A subscription resource with a public identifier (for example `s-d5b20376-...`) whose capacity can be shared.
+_Avoid_: subscription (when sharing capacity)

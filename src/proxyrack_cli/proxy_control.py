@@ -1,0 +1,78 @@
+"""Client for the Proxy-Control API.
+
+Commands are sent through the proxy tunnel itself to api.proxyrack.net,
+authenticated with the proxy credentials (username + API key).
+"""
+
+from typing import Any
+from urllib.parse import quote
+
+import httpx2
+
+from proxyrack_cli.base import BaseClient
+from proxyrack_cli.errors import ProxyrackError
+
+API_BASE = "http://api.proxyrack.net"
+
+
+def build_proxy_url(username: str, password: str, host: str, port: int) -> str:
+    return f"http://{quote(username, safe='')}:{quote(password, safe='')}@{host}:{port}"
+
+
+class ProxyControlClient(BaseClient):
+    def __init__(
+        self,
+        username: str,
+        password: str,
+        host: str,
+        port: int,
+        *,
+        timeout: float = 30.0,
+        verbose: bool = False,
+    ):
+        self._username = username
+        self._password = password
+        self._host = host
+        self._port = port
+        super().__init__(timeout=timeout, verbose=verbose)
+
+    def _build_client(self) -> httpx2.Client:
+        proxy = build_proxy_url(self._username, self._password, self._host, self._port)
+        return httpx2.Client(proxy=proxy)
+
+    def list_sessions(self) -> Any:
+        return self._request("GET", f"{API_BASE}/v1-beta/sessions")
+
+    def release(self) -> Any:
+        return self._request("GET", f"{API_BASE}/release")
+
+    def release_all(self) -> Any:
+        return self._request("GET", f"{API_BASE}/release_all")
+
+    def list_active_connections(self) -> Any:
+        return self._request("GET", f"{API_BASE}/v1-beta/active-conns")
+
+    def concurrent(self) -> int:
+        value = self._request("GET", f"{API_BASE}/concurrent")
+        try:
+            return int(str(value))
+        except ValueError:
+            raise ProxyrackError(f"unexpected /concurrent response: {value!r}") from None
+
+    def stats(self) -> Any:
+        return self._request("GET", f"{API_BASE}/stats")
+
+    def create_temp_password(
+        self, label: str, *, ttl_seconds: int | None = None, expire_at: int | None = None
+    ) -> Any:
+        value = ttl_seconds if ttl_seconds is not None else expire_at
+        if value is None:
+            raise ProxyrackError("either ttl_seconds or expire_at is required")
+        return self._request(
+            "POST",
+            f"{API_BASE}/v1-beta/passwords",
+            json={"label": label, "expireTime": str(value)},
+        )
+
+    def list_temp_passwords(self) -> Any:
+        return self._request("GET", f"{API_BASE}/v1-beta/passwords")
