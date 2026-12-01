@@ -1,4 +1,5 @@
-from typing import Annotated
+from collections.abc import Callable
+from typing import Annotated, Any
 
 import typer
 
@@ -23,6 +24,12 @@ app = typer.Typer(
 )
 
 
+def _format_params(params: dict) -> str | None:
+    if not params:
+        return None
+    return " ".join(f"{key}={value}" for key, value in params.items())
+
+
 @app.command("list")
 def list_cmd(
     network: NetworkOption = None,
@@ -30,6 +37,10 @@ def list_cmd(
     username: UsernameOption = None,
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
+    wide: Annotated[
+        bool,
+        typer.Option("--wide", help="Show all columns (params, proxy ID, city, ISP)"),
+    ] = False,
 ) -> None:
     """List active sticky sessions."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
@@ -38,20 +49,22 @@ def list_cmd(
         print_json(raw)
         return
     sessions = [StickySession.model_validate(item) for item in raw]
-    print_table(
-        "Active sticky sessions",
-        [
-            ("ID", lambda s: s.id),
-            ("Port", lambda s: s.port),
-            ("Expires", lambda s: s.expire_time),
-            ("Auto-replace", lambda s: s.auto_replace),
-            ("Country", lambda s: s.country),
-            ("City", lambda s: s.proxy.city if s.proxy else None),
-            ("IP", lambda s: s.proxy.ip if s.proxy else None),
-            ("Online", lambda s: s.proxy.online if s.proxy else None),
-        ],
-        sessions,
-    )
+    columns: list[tuple[str, Callable[[Any], Any]]] = [
+        ("Session", lambda s: s.id),
+        ("Port", lambda s: s.port),
+        ("Expires", lambda s: s.expire_time),
+        ("Params", lambda s: _format_params(s.request_params)),
+        ("Proxy ID", lambda s: s.proxy.id if s.proxy else None),
+        ("Country", lambda s: s.country),
+        ("City", lambda s: s.proxy.city if s.proxy else None),
+        ("ISP", lambda s: s.proxy.isp if s.proxy else None),
+        ("IP", lambda s: s.proxy.ip if s.proxy else None),
+        ("Online", lambda s: s.proxy.online if s.proxy else None),
+    ]
+    if not wide:
+        narrow = {"Session", "Params", "Proxy ID", "City", "ISP"}
+        columns = [column for column in columns if column[0] not in narrow]
+    print_table("Active sticky sessions", columns, sessions)
 
 
 @app.command("release")

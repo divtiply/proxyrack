@@ -67,6 +67,7 @@ default_network = "unmetered"
 ```sh
 proxyrack networks list
 proxyrack sessions list --network unmetered
+proxyrack sessions list --wide
 proxyrack sessions release --network unmetered --port 10001
 proxyrack sessions release --network unmetered --all
 proxyrack connections list --proxy premium.residential.proxyrack.net:10000

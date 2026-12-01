@@ -27,6 +27,11 @@ class StickySession(_ApiModel):
         return None if value is None else str(value)
 
     @property
+    def ttl(self) -> str | None:
+        value = self.request_params.get("ttl")
+        return None if value is None else str(value)
+
+    @property
     def country(self) -> str | None:
         if self.proxy and self.proxy.country:
             return self.proxy.country

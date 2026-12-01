@@ -22,6 +22,9 @@ A **Port** whose requests get a fresh proxy IP each time, with no session.
 **Sticky Session**:
 A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL and request parameters (geo-targeting, timeout, auto-replace).
 
+**Session Name**:
+A user-chosen identifier for one of several sessions sharing a **Sticky Port**; the **Proxy-Control API** reports it as the session `id`, falling back to the port number when no name was given.
+
 **Release**:
 Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour per account.
 

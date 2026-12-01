@@ -7,7 +7,7 @@ runner = CliRunner()
 
 SAMPLE_SESSIONS = [
     {
-        "id": "10001",
+        "id": "sess-main",
         "port": 10001,
         "expireTime": "2024-03-19T14:32:36Z",
         "requestParams": {"autoReplace": "city", "country": "fr", "ttl": "600s"},
@@ -344,7 +344,30 @@ def test_sessions_list_table(monkeypatch, httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
     result = runner.invoke(app, ["sessions", "list", "--network", "unmetered"])
     assert result.exit_code == 0
-    assert "Briare" in result.output
+    assert "88.175.18.203" in result.output
+    assert "sess-main" not in result.output
+    assert "Briare" not in result.output
+    assert "Free SAS" not in result.output
+    assert "autoReplace=city" not in result.output
+
+
+def test_sessions_list_wide_columns(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
+    result = runner.invoke(
+        app, ["sessions", "list", "--network", "unmetered", "--wide"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    for expected in (
+        "sess-main",
+        "Briare",
+        "600s",
+        "PRG5SEZ0GY",
+        "Free SAS",
+        "autoReplace=city country=fr ttl=600s",
+        "88.175.18.203",
+    ):
+        assert expected in result.output
 
 
 def test_release_requires_port_or_all(monkeypatch):
