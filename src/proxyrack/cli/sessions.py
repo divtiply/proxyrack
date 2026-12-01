@@ -2,8 +2,8 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.cli._context import is_verbose
-from proxyrack_cli.cli._options import (
+from proxyrack.cli._context import is_verbose
+from proxyrack.cli._options import (
     ApiKeyOption,
     JsonOption,
     NetworkOption,
@@ -12,11 +12,11 @@ from proxyrack_cli.cli._options import (
     current_profile,
     make_proxy_control_client,
 )
-from proxyrack_cli.cli.output import console, print_json, print_table
-from proxyrack_cli.config import load_settings, resolve_credentials, resolve_network
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.models import StickySession
-from proxyrack_cli.proxy_control import ProxyControlClient
+from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.config import load_settings, resolve_credentials, resolve_network
+from proxyrack.errors import ProxyrackError
+from proxyrack.models import StickySession
+from proxyrack.proxy_control import ProxyControlClient
 
 app = typer.Typer(
     help="Inspect and release sticky sessions (Proxy-Control API)", no_args_is_help=True

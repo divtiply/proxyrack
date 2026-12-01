@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from proxyrack_cli.config import (
+from proxyrack.config import (
     Profile,
     Settings,
     load_settings,
@@ -12,7 +12,7 @@ from proxyrack_cli.config import (
     save_settings,
     validate_profile_name,
 )
-from proxyrack_cli.errors import ProxyrackError
+from proxyrack.errors import ProxyrackError
 
 
 def make_settings() -> Settings:

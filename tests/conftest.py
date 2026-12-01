@@ -1,6 +1,6 @@
 import pytest
 
-from proxyrack_cli.config import CONFIG_DIR_ENV
+from proxyrack.config import CONFIG_DIR_ENV
 
 
 @pytest.fixture(autouse=True)

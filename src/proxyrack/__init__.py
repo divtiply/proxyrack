@@ -1,8 +1,8 @@
 """Proxyrack API wrapper and CLI client."""
 
-from proxyrack_cli.account import AccountClient
-from proxyrack_cli.errors import ApiError, ProxyrackError
-from proxyrack_cli.proxy_control import ProxyControlClient
+from proxyrack.account import AccountClient
+from proxyrack.errors import ApiError, ProxyrackError
+from proxyrack.proxy_control import ProxyControlClient
 
 __version__ = "0.1.0"
 

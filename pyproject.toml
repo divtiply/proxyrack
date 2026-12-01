@@ -1,5 +1,5 @@
 [project]
-name = "proxyrack-cli"
+name = "proxyrack"
 version = "0.1.0"
 description = "API wrapper and CLI client for the Proxyrack proxy service"
 readme = "README.md"
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-proxyrack = "proxyrack_cli.cli:main"
+proxyrack = "proxyrack.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

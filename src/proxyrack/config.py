@@ -14,8 +14,8 @@ from pathlib import Path
 import tomli_w
 from platformdirs import user_config_dir
 
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.networks import NETWORKS
+from proxyrack.errors import ProxyrackError
+from proxyrack.networks import NETWORKS
 
 CONFIG_DIR_ENV = "PROXYRACK_CONFIG_DIR"
 ENV_USERNAME = "PROXYRACK_USERNAME"
@@ -48,7 +48,7 @@ class Settings:
 
 def config_dir() -> Path:
     override = os.environ.get(CONFIG_DIR_ENV)
-    return Path(override) if override else Path(user_config_dir("proxyrack-cli"))
+    return Path(override) if override else Path(user_config_dir("proxyrack"))
 
 
 def config_path() -> Path:

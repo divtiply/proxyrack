@@ -2,16 +2,16 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.cli._options import (
+from proxyrack.cli._options import (
     ApiKeyOption,
     NetworkOption,
     ProxyOption,
     UsernameOption,
     current_profile,
 )
-from proxyrack_cli.cli.output import print_raw
-from proxyrack_cli.config import load_settings, resolve_credentials, resolve_network
-from proxyrack_cli.proxy_url import URL_FORMATS, ProxyUrlOptions, compose_proxy_url
+from proxyrack.cli.output import print_raw
+from proxyrack.config import load_settings, resolve_credentials, resolve_network
+from proxyrack.proxy_url import URL_FORMATS, ProxyUrlOptions, compose_proxy_url
 
 
 def proxy_url(

@@ -1,6 +1,6 @@
 import pytest
 
-from proxyrack_cli.networks import NETWORKS, get_network
+from proxyrack.networks import NETWORKS, get_network
 
 
 def test_registry_has_documented_networks():

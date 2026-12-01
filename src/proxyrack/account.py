@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx2
 
-from proxyrack_cli.base import BaseClient
+from proxyrack.base import BaseClient
 
 ACCOUNT_BASE = "https://app.proxyrack.com"
 

@@ -1,11 +1,11 @@
 import typer
 
-from proxyrack_cli.cli._context import get_profile_name
-from proxyrack_cli.cli._options import JsonOption
-from proxyrack_cli.cli.output import print_json, print_table
-from proxyrack_cli.config import load_settings, resolve_profile
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.networks import NETWORKS
+from proxyrack.cli._context import get_profile_name
+from proxyrack.cli._options import JsonOption
+from proxyrack.cli.output import print_json, print_table
+from proxyrack.config import load_settings, resolve_profile
+from proxyrack.errors import ProxyrackError
+from proxyrack.networks import NETWORKS
 
 app = typer.Typer(help="Show the built-in proxy network registry", no_args_is_help=True)
 

@@ -1,15 +1,15 @@
 import typer
 
-from proxyrack_cli.cli._context import get_profile_name
-from proxyrack_cli.cli.output import mask_secret, print_raw, print_table
-from proxyrack_cli.config import (
+from proxyrack.cli._context import get_profile_name
+from proxyrack.cli.output import mask_secret, print_raw, print_table
+from proxyrack.config import (
     SETTING_KEYS,
     config_path,
     load_settings,
     resolve_profile,
     save_settings,
 )
-from proxyrack_cli.errors import ProxyrackError
+from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(help="Manage global CLI settings", no_args_is_help=True)
 

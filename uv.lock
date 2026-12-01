@@ -571,7 +571,7 @@ wheels = [
 ]
 
 [[package]]
-name = "proxyrack-cli"
+name = "proxyrack"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

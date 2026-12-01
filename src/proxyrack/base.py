@@ -3,7 +3,7 @@ from typing import Any, Self
 
 import httpx2
 
-from proxyrack_cli.errors import ApiError
+from proxyrack.errors import ApiError
 
 _DETAIL_KEYS = ("message", "error", "detail", "msg")
 

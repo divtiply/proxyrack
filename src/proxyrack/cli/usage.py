@@ -1,6 +1,6 @@
 import typer
 
-from proxyrack_cli.cli._options import (
+from proxyrack.cli._options import (
     ApiKeyOption,
     JsonOption,
     NetworkOption,
@@ -8,8 +8,8 @@ from proxyrack_cli.cli._options import (
     UsernameOption,
     make_proxy_control_client,
 )
-from proxyrack_cli.cli.output import console, print_json, print_raw, print_table
-from proxyrack_cli.models import AccountStats
+from proxyrack.cli.output import console, print_json, print_raw, print_table
+from proxyrack.models import AccountStats
 
 app = typer.Typer(help="Usage stats (Proxy-Control API)", no_args_is_help=True)
 

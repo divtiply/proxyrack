@@ -2,7 +2,7 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.cli._options import (
+from proxyrack.cli._options import (
     ApiKeyOption,
     JsonOption,
     NetworkOption,
@@ -10,9 +10,9 @@ from proxyrack_cli.cli._options import (
     UsernameOption,
     make_proxy_control_client,
 )
-from proxyrack_cli.cli.output import console, print_json, print_table
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.models import TemporaryPassword, TemporaryPasswordCreated
+from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.errors import ProxyrackError
+from proxyrack.models import TemporaryPassword, TemporaryPasswordCreated
 
 app = typer.Typer(help="Temporary passwords (Proxy-Control API)", no_args_is_help=True)
 

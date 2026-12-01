@@ -9,8 +9,8 @@ from urllib.parse import quote
 
 import httpx2
 
-from proxyrack_cli.base import BaseClient
-from proxyrack_cli.errors import ProxyrackError
+from proxyrack.base import BaseClient
+from proxyrack.errors import ProxyrackError
 
 API_BASE = "http://api.proxyrack.net"
 

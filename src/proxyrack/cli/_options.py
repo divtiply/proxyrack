@@ -4,9 +4,9 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.account import AccountClient
-from proxyrack_cli.cli._context import get_profile_name, is_verbose
-from proxyrack_cli.config import (
+from proxyrack.account import AccountClient
+from proxyrack.cli._context import get_profile_name, is_verbose
+from proxyrack.config import (
     Profile,
     Settings,
     load_settings,
@@ -14,7 +14,7 @@ from proxyrack_cli.config import (
     resolve_network,
     resolve_profile,
 )
-from proxyrack_cli.proxy_control import ProxyControlClient
+from proxyrack.proxy_control import ProxyControlClient
 
 NetworkOption = Annotated[
     str | None,

@@ -1,6 +1,6 @@
 import json
 
-from proxyrack_cli.account import AccountClient
+from proxyrack.account import AccountClient
 
 
 def make_client() -> AccountClient:

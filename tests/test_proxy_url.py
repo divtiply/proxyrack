@@ -1,7 +1,7 @@
 import pytest
 
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.proxy_url import ProxyUrlOptions, compose_proxy_url
+from proxyrack.errors import ProxyrackError
+from proxyrack.proxy_url import ProxyUrlOptions, compose_proxy_url
 
 HOST = "mobile.residential.proxyrack.net"
 PORT = 9000

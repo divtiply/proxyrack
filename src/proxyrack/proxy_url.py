@@ -7,7 +7,7 @@ Parameters travel inside the username using the semicolon syntax:
 import re
 from dataclasses import dataclass, field
 
-from proxyrack_cli.errors import ProxyrackError
+from proxyrack.errors import ProxyrackError
 
 AUTO_REPLACE_MODES = ("loose", "strict", "any", "none")
 OS_NAMES = ("Windows", "Linux", "Mac OS X", "FreeBSD")

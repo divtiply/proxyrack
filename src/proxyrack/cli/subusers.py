@@ -2,15 +2,15 @@ from typing import Annotated, Any
 
 import typer
 
-from proxyrack_cli.cli._options import (
+from proxyrack.cli._options import (
     ApiKeyOption,
     JsonOption,
     UsernameOption,
     make_account_client,
 )
-from proxyrack_cli.cli.output import console, print_json, print_table
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.models import SubUser
+from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.errors import ProxyrackError
+from proxyrack.models import SubUser
 
 app = typer.Typer(help="Manage sub-users (Account API)", no_args_is_help=True)
 access_app = typer.Typer(help="Manage shared access for a sub-user", no_args_is_help=True)

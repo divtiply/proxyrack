@@ -1,7 +1,7 @@
 from typer.testing import CliRunner
 
-from proxyrack_cli.cli.main import app
-from proxyrack_cli.config import load_settings
+from proxyrack.cli.main import app
+from proxyrack.config import load_settings
 
 runner = CliRunner()
 

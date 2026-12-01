@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from proxyrack_cli.errors import ApiError
-from proxyrack_cli.proxy_control import ProxyControlClient, build_proxy_url
+from proxyrack.errors import ApiError
+from proxyrack.proxy_control import ProxyControlClient, build_proxy_url
 
 SAMPLE_SESSIONS = [
     {

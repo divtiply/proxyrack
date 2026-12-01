@@ -2,36 +2,36 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     config as config_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     connections as connections_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     networks as networks_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     passwords as passwords_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     profile as profile_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     proxy_url,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     sessions as sessions_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     subusers as subusers_commands,
 )
-from proxyrack_cli.cli import (
+from proxyrack.cli import (
     usage as usage_commands,
 )
-from proxyrack_cli.cli._context import set_profile_name, set_verbose
-from proxyrack_cli.cli.output import err_console
-from proxyrack_cli.errors import ProxyrackError
+from proxyrack.cli._context import set_profile_name, set_verbose
+from proxyrack.cli.output import err_console
+from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(
     no_args_is_help=True,

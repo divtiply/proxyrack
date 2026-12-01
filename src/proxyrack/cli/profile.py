@@ -2,17 +2,17 @@ from typing import Annotated
 
 import typer
 
-from proxyrack_cli.cli._options import JsonOption
-from proxyrack_cli.cli.output import console, mask_secret, print_json, print_table
-from proxyrack_cli.config import (
+from proxyrack.cli._options import JsonOption
+from proxyrack.cli.output import console, mask_secret, print_json, print_table
+from proxyrack.config import (
     Profile,
     load_settings,
     resolve_profile,
     save_settings,
     validate_profile_name,
 )
-from proxyrack_cli.errors import ProxyrackError
-from proxyrack_cli.networks import NETWORKS
+from proxyrack.errors import ProxyrackError
+from proxyrack.networks import NETWORKS
 
 app = typer.Typer(help="Manage saved credential profiles", no_args_is_help=True)
 

@@ -1,4 +1,4 @@
-﻿# proxyrack-cli
+# proxyrack
 
 API wrapper and CLI client for the [Proxyrack](https://proxyrack.com) proxy service.
 
@@ -18,8 +18,8 @@ Plus local helpers for day-to-day use:
 Requires Python >= 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-git clone https://github.com/divtiply/proxyrack-cli
-cd proxyrack-cli
+git clone https://github.com/divtiply/proxyrack
+cd proxyrack
 uv sync
 uv run proxyrack --help
 ```
@@ -94,7 +94,7 @@ List commands print human-readable tables by default; add `--json` for raw API o
 ## Library use
 
 ```python
-from proxyrack_cli import ProxyControlClient, AccountClient
+from proxyrack import ProxyControlClient, AccountClient
 
 with ProxyControlClient(username, api_key, "unmetered.residential.proxyrack.net", 10000) as client:
     sessions = client.list_sessions()
