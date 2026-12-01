@@ -416,3 +416,66 @@ def test_usage_concurrent_raw_output(monkeypatch, httpx2_mock):
     result = runner.invoke(app, ["usage", "concurrent", "--network", "unmetered"])
     assert result.exit_code == 0
     assert "40" in result.output
+
+
+SAMPLE_STATS = {
+    "bandwidth": {"allowed": 62500000, "usage": 1024000},
+    "concurrent": 3,
+    "dedicatedPortLimit": 0,
+    "interval": {"seconds": 60, "timestamp": 1767206400},
+    "ipinfo": {
+        "city": "Briare",
+        "country": "FR",
+        "fingerprint": {"osName": "Linux"},
+        "ip": "88.175.18.203",
+        "isp": "Free SAS",
+        "online": True,
+    },
+    "release": {"count": 12, "limit": 2500},
+    "requestParams": {"country": "fr"},
+    "stickyPortLimit": 100000,
+    "threadLimit": 250,
+    "transferGB": {"bytesAllowed": 10**10, "bytesUsed": 5 * 10**9, "limit": "50%", "usage": "25%"},
+}
+
+
+def test_usage_stats_extended_table(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/stats").respond(json=SAMPLE_STATS)
+    result = runner.invoke(
+        app, ["usage", "stats", "--network", "unmetered"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    for expected in (
+        "3 / 250",
+        "Thread limit",
+        "12",
+        "2500",
+        "Sticky port limit",
+        "100000",
+        "62.5 MB (62500000)",
+        "1.0 MB (1024000)",
+        "10.0 GB (10000000000)",
+        "5.0 GB (5000000000)",
+        "25% / 50%",
+        "88.175.18.203",
+        "FR, Briare",
+        "Free SAS",
+        "Linux",
+        "online",
+        '"country": "fr"',
+    ):
+        assert expected in result.output
+
+
+def test_usage_stats_minimal_payload(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/stats").respond(
+        json={"release": {"count": 0, "limit": 2500}}
+    )
+    result = runner.invoke(
+        app, ["usage", "stats", "--network", "unmetered"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    assert "Releases used" in result.output
+    assert "Bandwidth" not in result.output

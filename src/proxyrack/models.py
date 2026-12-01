@@ -61,8 +61,47 @@ class ReleaseLimit(_ApiModel):
     limit: int | None = None
 
 
+class BandwidthLimit(_ApiModel):
+    allowed: int | None = None
+    usage: int | None = None
+
+
+class StatsInterval(_ApiModel):
+    seconds: int | None = None
+    timestamp: int | None = None
+
+
+class StatsFingerprint(_ApiModel):
+    os_name: str | None = Field(default=None, alias="osName")
+
+
+class StatsIpInfo(_ApiModel):
+    ip: str | None = None
+    country: str | None = None
+    city: str | None = None
+    isp: str | None = None
+    online: bool | None = None
+    fingerprint: StatsFingerprint | None = None
+
+
+class TransferGb(_ApiModel):
+    bytes_allowed: int | None = Field(default=None, alias="bytesAllowed")
+    bytes_used: int | None = Field(default=None, alias="bytesUsed")
+    limit: str | None = None
+    usage: str | None = None
+
+
 class AccountStats(_ApiModel):
     release: ReleaseLimit | None = None
+    concurrent: int | None = None
+    thread_limit: int | None = Field(default=None, alias="threadLimit")
+    sticky_port_limit: int | None = Field(default=None, alias="stickyPortLimit")
+    dedicated_port_limit: int | None = Field(default=None, alias="dedicatedPortLimit")
+    bandwidth: BandwidthLimit | None = None
+    interval: StatsInterval | None = None
+    ipinfo: StatsIpInfo | None = None
+    transfer_gb: TransferGb | None = Field(default=None, alias="transferGB")
+    request_params: dict = Field(default_factory=dict, alias="requestParams")
 
 
 class SubUser(_ApiModel):
