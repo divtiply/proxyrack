@@ -225,6 +225,34 @@ def test_list_country_isps(httpx2_mock):
     assert raw == ["NTT America"]
 
 
+def test_list_countries_with_count(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/countries?includeCount=true").respond(
+        json={"US": {"proxyCount": 13889}}
+    )
+    with make_client() as client:
+        raw = client.list_countries(include_count=True)
+    assert raw == {"US": {"proxyCount": 13889}}
+
+
+def test_list_country_cities_with_count(httpx2_mock):
+    route = httpx2_mock.get(
+        "http://api.proxyrack.net/v1-beta/countries/US/cities?includeCount=true"
+    ).respond(json={"New York": {"proxyCount": 7936}})
+    with make_client() as client:
+        raw = client.list_country_cities("US", include_count=True)
+    assert raw == {"New York": {"proxyCount": 7936}}
+    assert route.calls.last.request.url.params["includeCount"] == "true"
+
+
+def test_list_country_isps_with_count(httpx2_mock):
+    httpx2_mock.get(
+        "http://api.proxyrack.net/v1-beta/countries/US/isps?includeCount=true"
+    ).respond(json={"NTT America": {"proxyCount": 162}})
+    with make_client() as client:
+        raw = client.list_country_isps("US", include_count=True)
+    assert raw == {"NTT America": {"proxyCount": 162}}
+
+
 def test_country_ip_count(httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/countries/US/count").respond(text="13889")
     with make_client() as client:

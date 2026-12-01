@@ -14,6 +14,8 @@ Geo-targeting inventory (through the **Proxy-Control API**):
 - `proxyrack geo isps US` - ISPs available in a country.
 - `proxyrack geo count US` - number of available IPs in a country.
 
+List commands accept `--counts` to include the number of currently available IPs per item (e.g. `proxyrack geo cities US --counts`).
+
 Plus local helpers for day-to-day use:
 
 - `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters. Ports: 10000+ are sticky ports; 9000 is the random port on networks that offer it (one HTTP Keep-Alive connection keeps one exit IP there).

@@ -649,6 +649,22 @@ def test_geo_isps_lines(monkeypatch, httpx2_mock):
     assert "NTT America" in result.output
 
 
+def test_geo_cities_counts_table(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get(
+        "http://api.proxyrack.net/v1-beta/countries/US/cities?includeCount=true"
+    ).respond(json={"": {"proxyCount": 249}, "New York": {"proxyCount": 7936}})
+    result = runner.invoke(
+        app,
+        ["geo", "cities", "US", "--counts", "--network", "unmetered"],
+        env={"COLUMNS": "250"},
+    )
+    assert result.exit_code == 0
+    assert "New York" in result.output
+    assert "7936" in result.output
+    assert "—" in result.output
+
+
 def test_geo_count_raw_number(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/countries/US/count").respond(text="13889")

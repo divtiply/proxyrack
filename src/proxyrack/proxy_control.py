@@ -15,6 +15,13 @@ from proxyrack.errors import ProxyrackError
 API_BASE = "http://api.proxyrack.net"
 
 
+def _geo_url(path: str, include_count: bool) -> str:
+    # Counts are only supported on the v1-beta geo endpoints.
+    if include_count:
+        return f"{API_BASE}/v1-beta{path}?includeCount=true"
+    return f"{API_BASE}{path}"
+
+
 def build_proxy_url(username: str, password: str, host: str, port: int) -> str:
     return f"http://{quote(username, safe='')}:{quote(password, safe='')}@{host}:{port}"
 
@@ -62,14 +69,20 @@ class ProxyControlClient(BaseClient):
         except ValueError:
             raise ProxyrackError(f"unexpected /concurrent response: {value!r}") from None
 
-    def list_countries(self) -> Any:
-        return self._request("GET", f"{API_BASE}/countries")
+    def list_countries(self, include_count: bool = False) -> Any:
+        return self._request("GET", _geo_url("/countries", include_count))
 
-    def list_country_cities(self, country: str) -> Any:
-        return self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/cities")
+    def list_country_cities(self, country: str, include_count: bool = False) -> Any:
+        return self._request(
+            "GET",
+            _geo_url(f"/countries/{quote(country, safe='')}/cities", include_count),
+        )
 
-    def list_country_isps(self, country: str) -> Any:
-        return self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/isps")
+    def list_country_isps(self, country: str, include_count: bool = False) -> Any:
+        return self._request(
+            "GET",
+            _geo_url(f"/countries/{quote(country, safe='')}/isps", include_count),
+        )
 
     def country_ip_count(self, country: str) -> int:
         value = self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/count")
