@@ -3,10 +3,7 @@ from typing import Annotated
 import typer
 
 from proxyrack.cli._options import (
-    ApiKeyOption,
     NetworkOption,
-    ProxyOption,
-    UsernameOption,
     current_profile,
 )
 from proxyrack.cli.output import print_raw
@@ -16,12 +13,9 @@ from proxyrack.proxy_url import URL_FORMATS, ProxyUrlOptions, compose_proxy_url
 
 def proxy_url(
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
     port: Annotated[
         int | None, typer.Option("--port", help="Override the network's default port")
     ] = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     session: Annotated[
         str | None,
         typer.Option("--session", help="Session name for multiple sessions on a sticky port"),
@@ -61,7 +55,7 @@ def proxy_url(
     """Compose a ready-to-use proxy URL (local only, no API call)."""
     settings = load_settings()
     profile = current_profile(settings)
-    host, base_port = resolve_network(network, proxy, settings, profile)
+    host, base_port = resolve_network(network, profile)
     effective_port = port if port is not None else base_port
     options = ProxyUrlOptions(
         session=session,
@@ -80,9 +74,7 @@ def proxy_url(
     options.params()  # validate before touching credentials
     resolved_username, resolved_api_key = "", ""
     if fmt != "host-port":
-        resolved_username, resolved_api_key = resolve_credentials(
-            username, api_key, settings, profile
-        )
+        resolved_username, resolved_api_key = resolve_credentials(profile)
     result = compose_proxy_url(
         resolved_username,
         resolved_api_key,

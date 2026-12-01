@@ -126,15 +126,9 @@ def resolve_profile(explicit_name: str | None, settings: Settings) -> Profile | 
     return None
 
 
-def resolve_credentials(
-    username: str | None, api_key: str | None, settings: Settings, profile: Profile | None
-) -> tuple[str, str]:
-    resolved_username = (
-        username or os.environ.get(ENV_USERNAME) or (profile.username if profile else None)
-    )
-    resolved_api_key = (
-        api_key or os.environ.get(ENV_API_KEY) or (profile.api_key if profile else None)
-    )
+def resolve_credentials(profile: Profile | None) -> tuple[str, str]:
+    resolved_username = os.environ.get(ENV_USERNAME) or (profile.username if profile else None)
+    resolved_api_key = os.environ.get(ENV_API_KEY) or (profile.api_key if profile else None)
     missing = [
         name
         for name, value in (
@@ -146,21 +140,17 @@ def resolve_credentials(
     if missing:
         raise ProxyrackError(
             f"missing credentials: {', '.join(missing)} "
-            "(pass --username/--api-key, set PROXYRACK_USERNAME/PROXYRACK_API_KEY, "
+            "(set PROXYRACK_USERNAME/PROXYRACK_API_KEY, "
             "or run `proxyrack profile add`)"
         )
     return str(resolved_username), str(resolved_api_key)
 
 
-def resolve_network(
-    network: str | None, proxy: str | None, settings: Settings, profile: Profile | None
-) -> tuple[str, int]:
-    if proxy:
-        return _parse_proxy(proxy)
+def resolve_network(network: str | None, profile: Profile | None) -> tuple[str, int]:
     key = network or (profile.default_network if profile else None)
     if not key:
         raise ProxyrackError(
-            "no proxy network selected: pass --network or --proxy, or save one with "
+            "no proxy network selected: pass --network, or save one with "
             "`proxyrack profile add NAME --default-network <key>` "
             f"(known networks: {', '.join(sorted(NETWORKS))})"
         )
@@ -170,17 +160,6 @@ def resolve_network(
         )
     target = NETWORKS[key]
     return target.host, target.port
-
-
-def _parse_proxy(proxy: str) -> tuple[str, int]:
-    host, separator, port_text = proxy.rpartition(":")
-    if not separator or not host:
-        raise ProxyrackError(f"invalid --proxy {proxy!r}; expected host:port")
-    try:
-        port = int(port_text)
-    except ValueError:
-        raise ProxyrackError(f"invalid --proxy {proxy!r}; port must be an integer") from None
-    return host, port
 
 
 def _optional_str(value: object) -> str | None:

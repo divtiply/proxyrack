@@ -46,7 +46,7 @@ proxyrack profile list                    # names, masked keys, default marker
 proxyrack profile remove work --yes
 ```
 
-Profile selection order: `--profile NAME` flag → `PROXYRACK_PROFILE` env var → `default_profile` in the config file → the only profile when exactly one exists. Credentials resolve: `--username/--api-key` flags → `PROXYRACK_USERNAME`/`PROXYRACK_API_KEY` env vars → the selected profile (env wins over the profile, so CI scripts can inject credentials on top).
+Profile selection order: `--profile NAME` flag → `PROXYRACK_PROFILE` env var → `default_profile` in the config file → the only profile when exactly one exists. Credentials resolve: `PROXYRACK_USERNAME`/`PROXYRACK_API_KEY` env vars → the selected profile (env wins over the profile, so CI scripts can inject credentials on top).
 
 Per-account settings live in the profile (`default_network`); global settings in `proxyrack config` (`timeout`). Config file path: `proxyrack config path` (TOML; override the directory with `PROXYRACK_CONFIG_DIR`).
 
@@ -70,7 +70,7 @@ proxyrack sessions list --network unmetered
 proxyrack sessions list --wide
 proxyrack sessions release --network unmetered --port 10001
 proxyrack sessions release --network unmetered --all
-proxyrack connections list --proxy premium.residential.proxyrack.net:10000
+proxyrack connections list --network premium
 proxyrack usage threads
 proxyrack usage stats    # Request params / Exit IP reflect the session the request goes through
 proxyrack geo countries

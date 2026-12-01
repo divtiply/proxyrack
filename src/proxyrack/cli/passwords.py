@@ -3,11 +3,8 @@ from typing import Annotated
 import typer
 
 from proxyrack.cli._options import (
-    ApiKeyOption,
     JsonOption,
     NetworkOption,
-    ProxyOption,
-    UsernameOption,
     make_proxy_control_client,
 )
 from proxyrack.cli.output import console, print_json, print_table
@@ -20,13 +17,10 @@ app = typer.Typer(help="Temporary passwords (Proxy-Control API)", no_args_is_hel
 @app.command("list")
 def list_cmd(
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """List temporary passwords."""
-    with make_proxy_control_client(network, proxy, username, api_key) as client:
+    with make_proxy_control_client(network) as client:
         raw = client.list_temp_passwords()
     if json_output:
         print_json(raw)
@@ -56,15 +50,12 @@ def create_cmd(
         typer.Option("--at", help="Expiry as a UNIX timestamp"),
     ] = None,
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Create a temporary password."""
     if (ttl is None) == (at is None):
         raise ProxyrackError("specify exactly one of --ttl <seconds> or --at <unix-timestamp>")
-    with make_proxy_control_client(network, proxy, username, api_key) as client:
+    with make_proxy_control_client(network) as client:
         raw = client.create_temp_password(label, ttl_seconds=ttl, expire_at=at)
     created = TemporaryPasswordCreated.model_validate(raw)
     if json_output:

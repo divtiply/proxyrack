@@ -24,13 +24,6 @@ ProxyOption = Annotated[
     str | None,
     typer.Option("--proxy", help="Proxy endpoint override, host:port"),
 ]
-UsernameOption = Annotated[
-    str | None, typer.Option("--username", help="Proxyrack account username")
-]
-ApiKeyOption = Annotated[
-    str | None,
-    typer.Option("--api-key", help="Proxyrack API key (used as the proxy password)"),
-]
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
 
 
@@ -38,16 +31,11 @@ def current_profile(settings: Settings) -> Profile | None:
     return resolve_profile(get_profile_name(), settings)
 
 
-def make_proxy_control_client(
-    network: str | None,
-    proxy: str | None,
-    username: str | None,
-    api_key: str | None,
-) -> ProxyControlClient:
+def make_proxy_control_client(network: str | None) -> ProxyControlClient:
     settings = load_settings()
     profile = current_profile(settings)
-    host, port = resolve_network(network, proxy, settings, profile)
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
+    host, port = resolve_network(network, profile)
+    resolved_username, resolved_api_key = resolve_credentials(profile)
     return ProxyControlClient(
         resolved_username,
         resolved_api_key,
@@ -58,10 +46,10 @@ def make_proxy_control_client(
     )
 
 
-def make_account_client(username: str | None, api_key: str | None) -> AccountClient:
+def make_account_client() -> AccountClient:
     settings = load_settings()
     profile = current_profile(settings)
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
+    resolved_username, resolved_api_key = resolve_credentials(profile)
     return AccountClient(
         resolved_username,
         resolved_api_key,

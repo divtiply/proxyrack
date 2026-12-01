@@ -5,11 +5,8 @@ import typer
 
 from proxyrack.cli._context import is_verbose
 from proxyrack.cli._options import (
-    ApiKeyOption,
     JsonOption,
     NetworkOption,
-    ProxyOption,
-    UsernameOption,
     current_profile,
     make_proxy_control_client,
 )
@@ -33,9 +30,6 @@ def _format_params(params: dict) -> str | None:
 @app.command("list")
 def list_cmd(
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
     wide: Annotated[
         bool,
@@ -43,7 +37,7 @@ def list_cmd(
     ] = False,
 ) -> None:
     """List active sticky sessions."""
-    with make_proxy_control_client(network, proxy, username, api_key) as client:
+    with make_proxy_control_client(network) as client:
         raw = client.list_sessions()
     if json_output:
         print_json(raw)
@@ -78,9 +72,6 @@ def release_cmd(
     ] = None,
     release_all: Annotated[bool, typer.Option("--all", help="Release all sticky sessions")] = False,
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Release one sticky session by port, or all of them."""
@@ -88,8 +79,8 @@ def release_cmd(
         raise ProxyrackError("specify exactly one of --port <N> or --all")
     settings = load_settings()
     profile = current_profile(settings)
-    host, base_port = resolve_network(network, proxy, settings, profile)
-    resolved_username, resolved_api_key = resolve_credentials(username, api_key, settings, profile)
+    host, base_port = resolve_network(network, profile)
+    resolved_username, resolved_api_key = resolve_credentials(profile)
     with ProxyControlClient(
         resolved_username,
         resolved_api_key,

@@ -99,7 +99,7 @@ def test_resolve_credentials_profile_used_when_no_env(monkeypatch):
     monkeypatch.delenv("PROXYRACK_API_KEY", raising=False)
     settings = make_settings()
     profile = resolve_profile(None, settings)
-    assert resolve_credentials(None, None, settings, profile) == ("user", "key")
+    assert resolve_credentials(profile) == ("user", "key")
 
 
 def test_resolve_credentials_env_overrides_profile(monkeypatch):
@@ -107,40 +107,28 @@ def test_resolve_credentials_env_overrides_profile(monkeypatch):
     monkeypatch.setenv("PROXYRACK_API_KEY", "env-key")
     settings = make_settings()
     profile = resolve_profile(None, settings)
-    assert resolve_credentials(None, None, settings, profile) == ("env-user", "env-key")
-
-
-def test_resolve_credentials_flags_win_over_env(monkeypatch):
-    monkeypatch.setenv("PROXYRACK_USERNAME", "env-user")
-    username, _ = resolve_credentials("flag-user", "key", make_settings(), None)
-    assert username == "flag-user"
+    assert resolve_credentials(profile) == ("env-user", "env-key")
 
 
 def test_resolve_credentials_missing_raises_with_hint(monkeypatch):
     monkeypatch.delenv("PROXYRACK_USERNAME", raising=False)
     monkeypatch.delenv("PROXYRACK_API_KEY", raising=False)
     with pytest.raises(ProxyrackError, match="missing credentials"):
-        resolve_credentials(None, None, Settings(), None)
-
-
-def test_resolve_network_proxy_override():
-    host, port = resolve_network("unmetered", "example.com:8080", make_settings(), None)
-    assert (host, port) == ("example.com", 8080)
+        resolve_credentials(None)
 
 
 def test_resolve_network_from_profile():
     settings = make_settings()
     profile = resolve_profile(None, settings)
-    host, port = resolve_network(None, None, settings, profile)
+    host, port = resolve_network(None, profile)
     assert (host, port) == ("mobile.residential.proxyrack.net", 9000)
 
 
 def test_resolve_network_without_any_selection_raises():
-    settings = Settings(profiles={"a": Profile(name="a")})
     with pytest.raises(ProxyrackError, match="no proxy network selected"):
-        resolve_network(None, None, settings, None)
+        resolve_network(None, None)
 
 
 def test_resolve_network_unknown_key_raises():
     with pytest.raises(ProxyrackError, match="unknown network"):
-        resolve_network("nope", None, make_settings(), None)
+        resolve_network("nope", None)

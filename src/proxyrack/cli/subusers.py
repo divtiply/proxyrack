@@ -3,9 +3,7 @@ from typing import Annotated, Any
 import typer
 
 from proxyrack.cli._options import (
-    ApiKeyOption,
     JsonOption,
-    UsernameOption,
     make_account_client,
 )
 from proxyrack.cli.output import console, print_json, print_table
@@ -27,12 +25,10 @@ def _extract_users(raw: Any) -> list:
 
 @app.command("list")
 def list_cmd(
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """List sub-users."""
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.list_sub_users()
     if json_output:
         print_json(raw)
@@ -56,12 +52,10 @@ def create_cmd(
     first_name: Annotated[str, typer.Option("--first-name")],
     last_name: Annotated[str, typer.Option("--last-name")],
     password: Annotated[str, typer.Option("--password")],
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Create a sub-user."""
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.create_sub_user(
             email=email, first_name=first_name, last_name=last_name, password=password
         )
@@ -82,8 +76,6 @@ def update_cmd(
     first_name: Annotated[str | None, typer.Option("--first-name")] = None,
     last_name: Annotated[str | None, typer.Option("--last-name")] = None,
     password: Annotated[str | None, typer.Option("--password")] = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Update a sub-user."""
@@ -91,7 +83,7 @@ def update_cmd(
         raise ProxyrackError(
             "nothing to update: pass at least one of --email/--first-name/--last-name/--password"
         )
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.update_sub_user(
             target,
             email=email,
@@ -109,14 +101,12 @@ def update_cmd(
 def delete_cmd(
     target: Annotated[str, typer.Argument(help="Sub-user username")],
     yes: Annotated[bool, typer.Option("--yes", help="Skip confirmation")] = False,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Delete a sub-user."""
     if not yes:
         typer.confirm(f"Delete sub-user {target!r}?", abort=True)
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.delete_sub_user(target)
     if json_output:
         print_json(raw)
@@ -136,12 +126,10 @@ def access_add_cmd(
             help="Speed to share (required for non-data services, ignored for data services)",
         ),
     ] = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Grant a sub-user shared access to a service."""
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.add_shared_access(target, service_id=service_id, units=units, speed=speed)
     if json_output:
         print_json(raw)
@@ -153,12 +141,10 @@ def access_add_cmd(
 def access_remove_cmd(
     target: Annotated[str, typer.Argument(help="Sub-user username")],
     service_id: Annotated[str, typer.Option("--service-id")],
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Revoke a sub-user's shared access to a service."""
-    with make_account_client(username, api_key) as client:
+    with make_account_client() as client:
         raw = client.remove_shared_access(target, service_id=service_id)
     if json_output:
         print_json(raw)

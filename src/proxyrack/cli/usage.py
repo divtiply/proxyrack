@@ -4,11 +4,8 @@ from datetime import UTC, datetime
 import typer
 
 from proxyrack.cli._options import (
-    ApiKeyOption,
     JsonOption,
     NetworkOption,
-    ProxyOption,
-    UsernameOption,
     make_proxy_control_client,
 )
 from proxyrack.cli.output import console, print_json, print_raw, print_table
@@ -95,13 +92,10 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
 @app.command("threads")
 def threads_cmd(
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Show the current thread usage."""
-    with make_proxy_control_client(network, proxy, username, api_key) as client:
+    with make_proxy_control_client(network) as client:
         value = client.concurrent()
     if json_output:
         print_json(value)
@@ -112,9 +106,6 @@ def threads_cmd(
 @app.command("stats")
 def stats_cmd(
     network: NetworkOption = None,
-    proxy: ProxyOption = None,
-    username: UsernameOption = None,
-    api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Show account usage stats.
@@ -122,7 +113,7 @@ def stats_cmd(
     Request params and Exit IP describe the sticky session or port this
     request goes through.
     """
-    with make_proxy_control_client(network, proxy, username, api_key) as client:
+    with make_proxy_control_client(network) as client:
         raw = client.stats()
     if json_output:
         print_json(raw)
