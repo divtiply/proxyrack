@@ -31,6 +31,7 @@ def list_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """List sub-users."""
     with make_account_client(username, api_key) as client:
         raw = client.list_sub_users()
     if json_output:
@@ -59,6 +60,7 @@ def create_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Create a sub-user."""
     with make_account_client(username, api_key) as client:
         raw = client.create_sub_user(
             email=email, first_name=first_name, last_name=last_name, password=password
@@ -84,6 +86,7 @@ def update_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Update a sub-user."""
     if all(value is None for value in (email, first_name, last_name, password)):
         raise ProxyrackError(
             "nothing to update: pass at least one of --email/--first-name/--last-name/--password"
@@ -110,6 +113,7 @@ def delete_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Delete a sub-user."""
     if not yes:
         typer.confirm(f"Delete sub-user {target!r}?", abort=True)
     with make_account_client(username, api_key) as client:
@@ -136,6 +140,7 @@ def access_add_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Grant a sub-user shared access to a service."""
     with make_account_client(username, api_key) as client:
         raw = client.add_shared_access(target, service_id=service_id, units=units, speed=speed)
     if json_output:
@@ -152,6 +157,7 @@ def access_remove_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Revoke a sub-user's shared access to a service."""
     with make_account_client(username, api_key) as client:
         raw = client.remove_shared_access(target, service_id=service_id)
     if json_output:

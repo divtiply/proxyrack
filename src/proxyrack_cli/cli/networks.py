@@ -12,6 +12,7 @@ app = typer.Typer(help="Show the built-in proxy network registry", no_args_is_he
 
 @app.command("list")
 def list_cmd(json_output: JsonOption = False) -> None:
+    """List the built-in proxy networks."""
     settings = load_settings()
     try:
         profile = resolve_profile(get_profile_name(), settings)

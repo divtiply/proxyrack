@@ -22,6 +22,7 @@ def list_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """List active proxy connections."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         raw = client.list_active_connections()
     if json_output:

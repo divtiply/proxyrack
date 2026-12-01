@@ -25,6 +25,7 @@ def list_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """List temporary passwords."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         raw = client.list_temp_passwords()
     if json_output:
@@ -60,6 +61,7 @@ def create_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Create a temporary password."""
     if (ttl is None) == (at is None):
         raise ProxyrackError("specify exactly one of --ttl <seconds> or --at <unix-timestamp>")
     with make_proxy_control_client(network, proxy, username, api_key) as client:

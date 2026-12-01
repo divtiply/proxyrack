@@ -22,6 +22,7 @@ def concurrent_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Show the current concurrent-usage count."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         value = client.concurrent()
     if json_output:
@@ -38,6 +39,7 @@ def stats_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Show account usage stats."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         raw = client.stats()
     if json_output:

@@ -31,6 +31,7 @@ def list_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """List active sticky sessions."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         raw = client.list_sessions()
     if json_output:
@@ -69,6 +70,7 @@ def release_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Release one sticky session by port, or all of them."""
     if (port is None) == (not release_all):
         raise ProxyrackError("specify exactly one of --port <N> or --all")
     settings = load_settings()

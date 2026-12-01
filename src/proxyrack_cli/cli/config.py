@@ -19,6 +19,7 @@ def set_cmd(
     key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}"),
     value: str = typer.Argument(help="Value to store"),
 ) -> None:
+    """Set a global setting (e.g. timeout)."""
     field = SETTING_KEYS.get(key)
     if field is None:
         raise ProxyrackError(
@@ -39,6 +40,7 @@ def set_cmd(
 
 @app.command("get")
 def get_cmd(key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}")) -> None:
+    """Get a global setting."""
     field = SETTING_KEYS.get(key)
     if field is None:
         raise ProxyrackError(
@@ -51,6 +53,7 @@ def get_cmd(key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}")
 
 @app.command("show")
 def show_cmd() -> None:
+    """Show the effective configuration."""
     settings = load_settings()
     profile = resolve_profile(get_profile_name(), settings)
     rows: list[tuple[str, object]] = [
@@ -73,6 +76,7 @@ def show_cmd() -> None:
 
 @app.command("path")
 def path_cmd() -> None:
+    """Show the config file path."""
     print_raw(str(config_path()))
 
 
