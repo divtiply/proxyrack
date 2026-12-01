@@ -14,7 +14,7 @@ _Avoid_: product, plan, endpoint (when unqualified)
 A numbered access point on a **Network**; either a **Random Port** or a **Sticky Port**.
 
 **Random Port**:
-A **Port** whose requests get a fresh proxy IP each time, with no session; port 9000 on **Networks** that offer random ports.
+A **Port** that assigns a fresh proxy IP per connection, with no session; an HTTP Keep-Alive connection keeps one proxy IP for all its requests, and the next connection gets a new one. Port 9000 on **Networks** that offer random ports.
 
 **Sticky Port**:
 A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**; sticky ports start at 10000 and go up, and the count depends on the subscription.

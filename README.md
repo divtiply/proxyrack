@@ -16,7 +16,7 @@ Geo-targeting inventory (through the **Proxy-Control API**):
 
 Plus local helpers for day-to-day use:
 
-- `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters. Ports: 10000+ are sticky ports; 9000 is the random port on networks that offer it.
+- `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters. Ports: 10000+ are sticky ports; 9000 is the random port on networks that offer it (one HTTP Keep-Alive connection keeps one exit IP there).
 - `proxyrack networks list` - the built-in registry of proxy networks, probed live for availability (needs credentials; without them the registry is shown unchecked).
 - `proxyrack config` - layered configuration (flags -> environment -> config file).
 
