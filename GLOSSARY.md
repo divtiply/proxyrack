@@ -11,7 +11,7 @@ A proxy product endpoint (host plus default port) such as `unmetered.residential
 _Avoid_: product, plan, endpoint (when unqualified)
 
 **Port**:
-A numbered access point on a **Network**; either a **Random Port** or a **Sticky Port**.
+A numbered access point on a **Network**, carrying its own proxy IP at any moment; multiple threads through the same port share that IP. Its behavior is random, sticky, or static.
 
 **Random Port**:
 A **Port** that assigns a fresh proxy IP per connection, with no session; an HTTP Keep-Alive connection keeps one proxy IP for all its requests, and the next connection gets a new one. Port 9000 on **Networks** that offer random ports.
@@ -19,12 +19,23 @@ A **Port** that assigns a fresh proxy IP per connection, with no session; an HTT
 **Sticky Port**:
 A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**; sticky ports start at 10000 and go up, and the count depends on the subscription.
 
+**Static Port**:
+A **Port** whose proxy IP stays fixed instead of rotating — IP persistence without a **Sticky Session**; found on Static USA Datacenter, which also allows city and ISP geo-targeting.
+
 **Rotation**:
-The scheduled replacement of a **Sticky Port**'s proxy IP; the interval is configurable, with a 3-minute minimum and no maximum. Private IPs rotate too — exclusive does not mean static; a **Sticky Session** pins one IP for its lifetime instead.
+The scheduled replacement of a **Sticky Port**'s proxy IP; the interval is configurable (default 10 minutes, 3-minute minimum, no maximum). Private IPs rotate too — exclusive does not mean static; a **Sticky Session** pins one IP for its lifetime instead.
 _Avoid_: IP cycling, auto-replace (a different mechanism)
 
+**Dedicated IP**:
+A proxy IP exclusively assigned to one of the account's **Ports**, not shared with other users; unmetered and private residential ports provide dedicated IPs.
+_Avoid_: private IP, static IP
+
 **Sticky Session**:
-A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL and request parameters (geo-targeting, timeout, auto-replace).
+A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL (up to 300 minutes) and request parameters (geo-targeting, timeout, auto-replace).
+
+**Auto-Replace**:
+A **Sticky Port** setting that decides what happens when its assigned proxy goes offline: replace with a proxy from the same country (loose), the same city (strict), any available proxy (any), or leave it offline (none).
+_Avoid_: fallback, rotation (the scheduled replacement)
 
 **Session Name**:
 A user-chosen identifier for one of several sessions sharing a **Sticky Port**; the **Proxy-Control API** reports it as the session `id`, falling back to the port number when no name was given.
@@ -98,3 +109,7 @@ A grant of a **Service**'s units (and, for non-data services, speed) to a **Sub-
 **Service**:
 A subscription resource with a public identifier (for example `s-d5b20376-...`) whose capacity can be shared.
 _Avoid_: subscription (when sharing capacity)
+
+**Speed Limit**:
+The plan's bandwidth speed cap, derived from its size: ports or threads × 2 Mbit/s; Premium Residential plans have no speed cap. Shown in the dashboard, not reported by the **Proxy-Control API**.
+_Avoid_: bandwidth (the byte volume, not the rate)
