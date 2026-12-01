@@ -15,8 +15,8 @@ def test_registry_has_documented_networks():
     }
 
 
-def test_mobile_uses_port_9000():
-    assert NETWORKS["mobile"].port == 9000
+def test_mobile_uses_port_10000():
+    assert NETWORKS["mobile"].port == 10000
     assert NETWORKS["unmetered"].port == 10000
 
 

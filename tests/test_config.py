@@ -121,7 +121,7 @@ def test_resolve_network_from_profile():
     settings = make_settings()
     profile = resolve_profile(None, settings)
     host, port = resolve_network(None, profile)
-    assert (host, port) == ("mobile.residential.proxyrack.net", 9000)
+    assert (host, port) == ("mobile.residential.proxyrack.net", 10000)
 
 
 def test_resolve_network_without_any_selection_raises():

@@ -11,13 +11,13 @@ A proxy product endpoint (host plus default port) such as `unmetered.residential
 _Avoid_: product, plan, endpoint (when unqualified)
 
 **Port**:
-A numbered access point on a **Network**; either a **Sticky Port** or a **Random Port**.
-
-**Sticky Port**:
-A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**.
+A numbered access point on a **Network**; either a **Random Port** or a **Sticky Port**.
 
 **Random Port**:
-A **Port** whose requests get a fresh proxy IP each time, with no session.
+A **Port** whose requests get a fresh proxy IP each time, with no session; port 9000 on **Networks** that offer random ports.
+
+**Sticky Port**:
+A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**; sticky ports start at 10000 and go up, and the count depends on the subscription.
 
 **Sticky Session**:
 A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL and request parameters (geo-targeting, timeout, auto-replace).
@@ -37,6 +37,12 @@ _Avoid_: concurrent (as a noun), threads
 **Geo-Targeting**:
 Restricting proxy exits to a chosen **Country Code**, City, or ISP via request parameters; the proxy pool's available geo values are queryable through the **Proxy-Control API**.
 _Avoid_: region, locale
+
+**Category**:
+The product family of a **Network** — residential or datacenter; mobile endpoints are grouped under residential.
+
+**Network Availability**:
+Whether the account's subscription grants access to a **Network**; without access, requests through it are rejected as unauthenticated.
 
 **Country Code**:
 The two-letter country abbreviation (for example `US`) used by the **Geo-Targeting** endpoints and parameters.

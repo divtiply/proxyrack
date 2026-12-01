@@ -32,11 +32,21 @@ def _cell(value: Any) -> str:
 
 
 def print_table(
-    title: str, columns: list[tuple[str, Callable[[Any], Any]]], rows: list[Any]
+    title: str,
+    columns: list[tuple[str, Callable[[Any], Any]]],
+    rows: list[Any],
+    section_of: Callable[[Any], str | None] | None = None,
 ) -> None:
     table = Table(title=title)
     for header, _ in columns:
         table.add_column(header)
-    for row in rows:
+    previous_section = None
+    for index, row in enumerate(rows):
+        if section_of is not None:
+            section = section_of(row)
+            if section != previous_section:
+                if index > 0:
+                    table.add_section()
+                previous_section = section
         table.add_row(*(_cell(getter(row)) for _, getter in columns))
     console.print(table)

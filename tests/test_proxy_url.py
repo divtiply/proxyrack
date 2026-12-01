@@ -4,7 +4,7 @@ from proxyrack.errors import ProxyrackError
 from proxyrack.proxy_url import ProxyUrlOptions, compose_proxy_url
 
 HOST = "mobile.residential.proxyrack.net"
-PORT = 9000
+PORT = 10000
 
 
 def test_url_format_with_params_in_documented_order():

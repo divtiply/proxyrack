@@ -31,13 +31,75 @@ def set_credentials(monkeypatch):
 def test_networks_list_table():
     result = runner.invoke(app, ["networks", "list"], env={"COLUMNS": "250"})
     assert result.exit_code == 0
+    assert "unmetered" in result.output
+    assert "unmetered.residential.proxyrack.net" not in result.output
+    assert "10000" not in result.output
+    assert "Available" not in result.output
+    assert result.output.index("Mobile") < result.output.index("Global Rotating Datacenter")
+    assert result.output.index("global-rotating") < result.output.index("usa-rotating")
+
+
+def test_networks_list_wide_shows_host(monkeypatch):
+    set_credentials(monkeypatch)
+
+    def fake_probe(network, username, api_key):
+        return network.key == "global-rotating"
+
+    monkeypatch.setattr("proxyrack.cli.networks._probe_network", fake_probe)
+    result = runner.invoke(app, ["networks", "list", "--wide"], env={"COLUMNS": "250"})
+    assert result.exit_code == 0
     assert "unmetered.residential.proxyrack.net" in result.output
+    assert "Category" in result.output
+    assert "yes" in result.output
+    assert "no" in result.output
 
 
 def test_networks_list_json():
     result = runner.invoke(app, ["networks", "list", "--json"])
     assert result.exit_code == 0
     assert '"mobile"' in result.output
+    assert '"available": null' in result.output
+
+
+def test_networks_list_with_availability(monkeypatch):
+    set_credentials(monkeypatch)
+    calls = []
+
+    def fake_probe(network, username, api_key):
+        calls.append(network.key)
+        return network.key == "global-rotating"
+
+    monkeypatch.setattr("proxyrack.cli.networks._probe_network", fake_probe)
+    result = runner.invoke(app, ["networks", "list"], env={"COLUMNS": "250"})
+    assert result.exit_code == 0
+    assert len(calls) == 7
+    assert "yes" in result.output
+    assert "no" in result.output
+    assert "availability not checked" not in result.output
+    assert "unmetered.residential.proxyrack.net" not in result.output
+
+
+def test_probe_network_maps_statuses(httpx2_mock):
+    from proxyrack.cli.networks import _probe_network
+    from proxyrack.networks import NETWORKS
+
+    network = NETWORKS["unmetered"]
+
+    route = httpx2_mock.get("http://api.proxyrack.net/concurrent")
+    route.respond(text="40")
+    assert _probe_network(network, "u", "k") is True
+
+    route.respond(status_code=407, text="auth")
+    assert _probe_network(network, "u", "k") is False
+
+    route.respond(status_code=500, text="boom")
+    assert _probe_network(network, "u", "k") is None
+
+    def raise_error(request):
+        raise ValueError("boom")
+
+    route.respond(raise_error)
+    assert _probe_network(network, "u", "k") is None
 
 
 def test_config_timeout_roundtrip():
@@ -198,7 +260,7 @@ def test_single_profile_fallback_and_network_from_profile():
     )
     result = runner.invoke(app, ["proxy-url", "--format", "host-port"])
     assert result.exit_code == 0
-    assert "mobile.residential.proxyrack.net:9000" in result.output
+    assert "mobile.residential.proxyrack.net:10000" in result.output
 
 
 def test_profile_flag_selects_network():
@@ -309,13 +371,13 @@ def test_proxy_url_composes_from_profile():
         ["proxy-url", "--country", "us", "--session", "s1"],
     )
     assert result.exit_code == 0
-    assert "user;session=s1;country=us:pass@mobile.residential.proxyrack.net:9000" in result.output
+    assert "user;session=s1;country=us:pass@mobile.residential.proxyrack.net:10000" in result.output
 
 
 def test_proxy_url_host_port_format_needs_no_credentials():
     result = runner.invoke(app, ["proxy-url", "--network", "mobile", "--format", "host-port"])
     assert result.exit_code == 0
-    assert "mobile.residential.proxyrack.net:9000" in result.output
+    assert "mobile.residential.proxyrack.net:10000" in result.output
 
 
 def test_proxy_url_requires_credentials_for_url_format():

@@ -16,8 +16,8 @@ Geo-targeting inventory (through the **Proxy-Control API**):
 
 Plus local helpers for day-to-day use:
 
-- `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters.
-- `proxyrack networks list` - the built-in registry of proxy networks.
+- `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters. Ports: 10000+ are sticky ports; 9000 is the random port on networks that offer it.
+- `proxyrack networks list` - the built-in registry of proxy networks, probed live for availability (needs credentials; without them the registry is shown unchecked).
 - `proxyrack config` - layered configuration (flags -> environment -> config file).
 
 ## Installation
@@ -95,7 +95,7 @@ proxyrack sub-users delete bob
 
 ```sh
 proxyrack proxy-url --network mobile --country us --session s1
-# user;session=s1;country=us:<api-key>@mobile.residential.proxyrack.net:9000
+# user;session=s1;country=us:<api-key>@mobile.residential.proxyrack.net:10000
 
 proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace strict --format host-port-user-pass
 ```
