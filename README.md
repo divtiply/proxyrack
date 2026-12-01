@@ -111,6 +111,27 @@ proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace stri
 
 List commands print human-readable tables by default; add `--json` for raw API output. `--verbose` logs each request's method and URL (never credentials).
 
+### API response codes
+
+Proxyrack answers with plain HTTP codes plus its own ones (407, 460–467, 560–565). The CLI appends a short hint to any of them:
+
+| Code | Meaning |
+| ---- | ------- |
+| 407  | Authentication error — use the API key as the proxy password and connect from an allowed IP |
+| 460  | Geo-targeting is not enabled for the network |
+| 461  | Sticky port limit reached for the subscription |
+| 463  | Malformed request |
+| 464  | Host not allowed |
+| 465  | Port not allowed |
+| 466  | Too many requests — thread limit exceeded |
+| 467  | Hourly release limit exceeded (geo parameter changes count as releases) |
+| 560  | Geo location not found |
+| 561  | Proxy unreachable |
+| 562  | Proxy not found |
+| 563  | Service unavailable |
+| 564  | Proxy not online |
+| 565  | Proxy handshake failed |
+
 ## Library use
 
 ```python

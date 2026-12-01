@@ -129,6 +129,29 @@ def test_rate_limit_error_includes_retry_after(httpx2_mock):
     assert "retry after 30s" in str(exc_info.value)
 
 
+def test_api_error_appends_hint_for_custom_codes():
+    error = ApiError(467, "limit exceeded")
+    assert "hourly release limit" in str(error)
+
+
+def test_thread_limit_error_shows_hint_and_retry_after(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/concurrent").respond(
+        status_code=466,
+        headers={"Retry-After": "5"},
+        json={"message": "too many requests"},
+    )
+    with make_client() as client, pytest.raises(ApiError) as exc_info:
+        client.concurrent()
+    message = str(exc_info.value)
+    assert "thread limit" in message
+    assert "retry after 5s" in message
+
+
+def test_api_error_without_hint_is_unchanged():
+    message = str(ApiError(500, "boom"))
+    assert message == "HTTP 500: boom"
+
+
 def test_create_temp_password_sends_string_expire_time(httpx2_mock):
     route = httpx2_mock.post("http://api.proxyrack.net/v1-beta/passwords").respond(
         json={
