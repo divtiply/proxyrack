@@ -27,6 +27,25 @@ def _format_params(params: dict) -> str | None:
     return " ".join(f"{key}={value}" for key, value in params.items())
 
 
+def _table_columns(wide: bool) -> list[tuple[str, Callable[[Any], Any]]]:
+    columns: list[tuple[str, Callable[[Any], Any]]] = [
+        ("Session", lambda s: s.id),
+        ("Port", lambda s: s.port),
+        ("Expires", lambda s: s.expire_time),
+        ("Params", lambda s: _format_params(s.request_params)),
+        ("Proxy ID", lambda s: s.proxy.id if s.proxy else None),
+        ("Country", lambda s: s.country),
+        ("City", lambda s: s.proxy.city if s.proxy else None),
+        ("ISP", lambda s: s.proxy.isp if s.proxy else None),
+        ("IP", lambda s: s.proxy.ip if s.proxy else None),
+        ("Online", lambda s: s.proxy.online if s.proxy else None),
+    ]
+    if not wide:
+        narrow = {"Session", "Params", "Proxy ID", "City", "ISP"}
+        columns = [column for column in columns if column[0] not in narrow]
+    return columns
+
+
 @app.command("list")
 def list_cmd(
     network: NetworkOption = None,
@@ -43,22 +62,23 @@ def list_cmd(
         print_json(raw)
         return
     sessions = [StickySession.model_validate(item) for item in raw]
-    columns: list[tuple[str, Callable[[Any], Any]]] = [
-        ("Session", lambda s: s.id),
-        ("Port", lambda s: s.port),
-        ("Expires", lambda s: s.expire_time),
-        ("Params", lambda s: _format_params(s.request_params)),
-        ("Proxy ID", lambda s: s.proxy.id if s.proxy else None),
-        ("Country", lambda s: s.country),
-        ("City", lambda s: s.proxy.city if s.proxy else None),
-        ("ISP", lambda s: s.proxy.isp if s.proxy else None),
-        ("IP", lambda s: s.proxy.ip if s.proxy else None),
-        ("Online", lambda s: s.proxy.online if s.proxy else None),
-    ]
-    if not wide:
-        narrow = {"Session", "Params", "Proxy ID", "City", "ISP"}
-        columns = [column for column in columns if column[0] not in narrow]
-    print_table("Active sticky sessions", columns, sessions)
+    print_table("Active sticky sessions", _table_columns(wide), sessions)
+
+
+@app.command("show")
+def show_cmd(
+    session: Annotated[str, typer.Argument(help="Port number or session name")],
+    network: NetworkOption = None,
+    json_output: JsonOption = False,
+) -> None:
+    """Show one sticky session by port number or session name."""
+    with make_proxy_control_client(network) as client:
+        raw = client.session_info(session)
+    if json_output:
+        print_json(raw)
+        return
+    info = StickySession.model_validate(raw)
+    print_table("Sticky session", _table_columns(wide=True), [info])
 
 
 @app.command("release")

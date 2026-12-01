@@ -51,6 +51,15 @@ def test_list_sessions_returns_raw_json(httpx2_mock):
     assert raw == SAMPLE_SESSIONS
 
 
+def test_session_info_fetches_by_identifier(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/sess-main").respond(
+        json=SAMPLE_SESSIONS[1]
+    )
+    with make_client() as client:
+        raw = client.session_info("sess-main")
+    assert raw == SAMPLE_SESSIONS[1]
+
+
 def test_release_sends_get(httpx2_mock):
     route = httpx2_mock.get("http://api.proxyrack.net/release").respond(json={"success": True})
     with make_client() as client:

@@ -418,6 +418,34 @@ def test_sessions_list_json(monkeypatch, httpx2_mock):
     assert "10001" in result.output
 
 
+def test_sessions_show_json(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/10001").respond(
+        json=SAMPLE_SESSIONS[0]
+    )
+    result = runner.invoke(
+        app, ["sessions", "show", "10001", "--network", "unmetered", "--json"]
+    )
+    assert result.exit_code == 0
+    assert '"expireTime"' in result.output
+
+
+def test_sessions_show_table(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/sess-main").respond(
+        json=SAMPLE_SESSIONS[0]
+    )
+    result = runner.invoke(
+        app,
+        ["sessions", "show", "sess-main", "--network", "unmetered"],
+        env={"COLUMNS": "250"},
+    )
+    assert result.exit_code == 0
+    assert "sess-main" in result.output
+    assert "88.175.18.203" in result.output
+    assert "Free SAS" in result.output
+
+
 def test_sessions_list_table(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)

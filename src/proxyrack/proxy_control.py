@@ -43,6 +43,9 @@ class ProxyControlClient(BaseClient):
     def list_sessions(self) -> Any:
         return self._request("GET", f"{API_BASE}/v1-beta/sessions")
 
+    def session_info(self, session: str) -> Any:
+        return self._request("GET", f"{API_BASE}/v1-beta/sessions/{quote(session, safe='')}")
+
     def release(self) -> Any:
         return self._request("GET", f"{API_BASE}/release")
 

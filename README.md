@@ -68,6 +68,7 @@ default_network = "unmetered"
 proxyrack networks list
 proxyrack sessions list --network unmetered
 proxyrack sessions list --wide
+proxyrack sessions show 10001    # sticky session info by port or session name
 proxyrack sessions release --network unmetered --port 10001
 proxyrack sessions release --network unmetered --all
 proxyrack connections list --network premium
