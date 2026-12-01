@@ -108,6 +108,13 @@ proxyrack proxy-url --network mobile --country us --session s1
 proxyrack proxy-url --network unmetered --proxy-id PD50KM5LD0
 proxyrack proxy-url --network unmetered --proxy-ip 41.43.224.85
 
+# multiple geo values are comma-separated (city names without spaces)
+proxyrack proxy-url --network unmetered --country US,CA,FR
+proxyrack proxy-url --network unmetered --country US --city LosAngeles,Denver --isp Verizon,Comcast
+
+# a leading minus excludes a value (use the --flag=value form so the minus is not read as a flag)
+proxyrack proxy-url --network unmetered --country=-US
+
 proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace strict --format host-port-user-pass
 ```
 

@@ -62,7 +62,7 @@ _Avoid_: firewall, blacklist
 ### Geo-targeting
 
 **Geo-Targeting**:
-Restricting proxy exits to a chosen **Country Code**, City, or ISP via request parameters; the proxy pool's available geo values are queryable through the **Proxy-Control API**.
+Restricting proxy exits to a chosen **Country Code**, City, or ISP via request parameters; multiple values are comma-separated in one parameter, and a leading minus excludes a value. The proxy pool's available geo values are queryable through the **Proxy-Control API**.
 _Avoid_: region, locale
 
 **Category**:
