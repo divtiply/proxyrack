@@ -147,7 +147,20 @@ def test_release_port(monkeypatch, httpx2_mock):
     assert route.calls.last.request.method == "GET"
 
 
-def test_sub_users_list_json(monkeypatch, httpx2_mock):
+def test_sub_users_list_handles_envelope(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(
+        json={
+            "status": "ok",
+            "data": {"sub_users": [{"username": "bob", "email": "b@b.c", "firstName": "Bob"}]},
+        }
+    )
+    result = runner.invoke(app, ["sub-users", "list"])
+    assert result.exit_code == 0
+    assert "bob" in result.output
+
+
+def test_sub_users_list_json_passthrough(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     route = httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(
         json=[{"username": "bob", "email": "b@b.c", "firstName": "Bob"}]

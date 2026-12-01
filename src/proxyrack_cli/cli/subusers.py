@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -17,6 +17,14 @@ access_app = typer.Typer(help="Manage shared access for a sub-user", no_args_is_
 app.add_typer(access_app, name="access")
 
 
+def _extract_users(raw: Any) -> list:
+    if isinstance(raw, dict):
+        data = raw.get("data")
+        users = data.get("sub_users") if isinstance(data, dict) else raw.get("sub_users")
+        return list(users or [])
+    return list(raw or [])
+
+
 @app.command("list")
 def list_cmd(
     username: UsernameOption = None,
@@ -28,7 +36,7 @@ def list_cmd(
     if json_output:
         print_json(raw)
         return
-    users = [SubUser.model_validate(item) for item in raw]
+    users = [SubUser.model_validate(item) for item in _extract_users(raw)]
     print_table(
         "Sub-users",
         [
