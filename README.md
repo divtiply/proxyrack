@@ -70,8 +70,8 @@ proxyrack sessions list --network unmetered
 proxyrack sessions release --network unmetered --port 10001
 proxyrack sessions release --network unmetered --all
 proxyrack connections list --proxy premium.residential.proxyrack.net:10000
-proxyrack usage concurrent
-proxyrack usage stats
+proxyrack usage threads
+proxyrack usage stats    # Request params / Exit IP reflect the session the request goes through
 proxyrack geo countries
 proxyrack geo cities US
 proxyrack geo count US

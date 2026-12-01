@@ -410,10 +410,10 @@ def test_sub_user_delete_needs_confirmation(monkeypatch, httpx2_mock):
     assert route.calls.call_count == 1
 
 
-def test_usage_concurrent_raw_output(monkeypatch, httpx2_mock):
+def test_usage_threads_raw_output(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/concurrent").respond(text="40")
-    result = runner.invoke(app, ["usage", "concurrent", "--network", "unmetered"])
+    result = runner.invoke(app, ["usage", "threads", "--network", "unmetered"])
     assert result.exit_code == 0
     assert "40" in result.output
 
@@ -490,7 +490,7 @@ def test_usage_stats_extended_table(monkeypatch, httpx2_mock):
     )
     assert result.exit_code == 0
     for expected in (
-        "3 / 250",
+        "Thread usage",
         "Thread limit",
         "12",
         "2500",

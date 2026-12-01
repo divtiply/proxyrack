@@ -40,8 +40,7 @@ def _format_timestamp(value: int | None) -> str | None:
 def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
     if stats.concurrent is not None:
-        limit = f" / {stats.thread_limit}" if stats.thread_limit is not None else ""
-        rows.append(("Concurrent threads", f"{stats.concurrent}{limit}"))
+        rows.append(("Thread usage", str(stats.concurrent)))
     if stats.thread_limit is not None:
         rows.append(("Thread limit", str(stats.thread_limit)))
     if stats.release is not None:
@@ -93,15 +92,15 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
     return rows
 
 
-@app.command("concurrent")
-def concurrent_cmd(
+@app.command("threads")
+def threads_cmd(
     network: NetworkOption = None,
     proxy: ProxyOption = None,
     username: UsernameOption = None,
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
-    """Show the current concurrent-usage count."""
+    """Show the current thread usage."""
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         value = client.concurrent()
     if json_output:
@@ -118,7 +117,11 @@ def stats_cmd(
     api_key: ApiKeyOption = None,
     json_output: JsonOption = False,
 ) -> None:
-    """Show account usage stats."""
+    """Show account usage stats.
+
+    Request params and Exit IP describe the sticky session or port this
+    request goes through.
+    """
     with make_proxy_control_client(network, proxy, username, api_key) as client:
         raw = client.stats()
     if json_output:
