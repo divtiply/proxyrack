@@ -1,6 +1,7 @@
 from typer.testing import CliRunner
 
 from proxyrack_cli.cli.main import app
+from proxyrack_cli.config import load_settings
 
 runner = CliRunner()
 
@@ -65,6 +66,7 @@ def test_profile_add_with_flags():
         ["profile", "add", "main", "--username", "user", "--api-key", "secret123"],
     )
     assert result.exit_code == 0
+    assert load_settings().profiles["main"].default_network is None
     result = runner.invoke(app, ["profile", "list"])
     assert result.exit_code == 0
     assert "user" in result.output
@@ -72,10 +74,17 @@ def test_profile_add_with_flags():
 
 
 def test_profile_add_interactive_missing_values():
-    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n")
+    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n\n")
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "secret123" not in result.output
+    assert load_settings().profiles["main"].default_network is None
+
+
+def test_profile_add_interactive_network_prompt():
+    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\nnope\nmobile\n")
+    assert result.exit_code == 0
+    assert load_settings().profiles["main"].default_network == "mobile"
 
 
 def test_profile_add_rejects_bad_name():
@@ -115,6 +124,29 @@ def test_profile_add_overwrite_needs_confirmation():
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "b" in result.output
+
+
+def test_profile_add_overwrite_keeps_stored_values():
+    runner.invoke(
+        app,
+        [
+            "profile",
+            "add",
+            "main",
+            "--username",
+            "a",
+            "--api-key",
+            "k1",
+            "--default-network",
+            "mobile",
+        ],
+    )
+    result = runner.invoke(app, ["profile", "add", "main", "--username", "b", "--force"])
+    assert result.exit_code == 0
+    profile = load_settings().profiles["main"]
+    assert profile.username == "b"
+    assert profile.api_key == "k1"
+    assert profile.default_network == "mobile"
 
 
 def test_profile_use_sets_default():

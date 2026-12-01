@@ -17,6 +17,20 @@ from proxyrack_cli.networks import NETWORKS
 app = typer.Typer(help="Manage saved credential profiles", no_args_is_help=True)
 
 
+def _prompt_default_network() -> str | None:
+    known = ", ".join(sorted(NETWORKS))
+    while True:
+        try:
+            entered = typer.prompt(f"Default network ({known}; Enter to skip)", default="")
+        except typer.Abort:
+            return None  # non-interactive stdin: skip instead of crashing
+        if not entered:
+            return None
+        if entered in NETWORKS:
+            return entered
+        console.print(f"[red]unknown network {entered!r}; known networks: {known}[/red]")
+
+
 @app.command("add")
 def add_cmd(
     name: Annotated[str, typer.Argument(help="Profile name")],
@@ -29,19 +43,30 @@ def add_cmd(
         bool, typer.Option("--force", help="Overwrite an existing profile without asking")
     ] = False,
 ) -> None:
-    """Save credentials for an account as a named profile."""
+    """Save credentials for an account as a named profile.
+
+    Missing values are prompted for (default network: Enter to skip). When
+    overwriting an existing profile, omitted options keep the stored values.
+    """
     validate_profile_name(name)
     settings = load_settings()
-    if name in settings.profiles and not force:
+    existing = settings.profiles.get(name)
+    if existing is not None and not force:
         typer.confirm(f"Profile {name!r} already exists. Overwrite?", abort=True)
     if default_network is not None and default_network not in NETWORKS:
         raise ProxyrackError(
             f"unknown network {default_network!r}; known networks: {', '.join(sorted(NETWORKS))}"
         )
     if username is None:
-        username = typer.prompt("Username")
+        username = existing.username if existing and existing.username else typer.prompt("Username")
     if api_key is None:
-        api_key = typer.prompt("API key", hide_input=True)
+        api_key = (
+            existing.api_key
+            if existing and existing.api_key
+            else typer.prompt("API key", hide_input=True)
+        )
+    if default_network is None:
+        default_network = existing.default_network if existing else _prompt_default_network()
     settings.profiles[name] = Profile(
         name=name, username=username, api_key=api_key, default_network=default_network
     )
@@ -51,6 +76,7 @@ def add_cmd(
 
 @app.command("list")
 def list_cmd(json_output: JsonOption = False) -> None:
+    """List saved profiles."""
     settings = load_settings()
     profiles = [settings.profiles[name] for name in sorted(settings.profiles)]
     if json_output:
@@ -85,6 +111,7 @@ def show_cmd(
     name: Annotated[str | None, typer.Argument(help="Profile name (default: current)")] = None,
     json_output: JsonOption = False,
 ) -> None:
+    """Show details of a profile (default: current)."""
     settings = load_settings()
     profile = resolve_profile(name, settings)
     if profile is None:
@@ -114,6 +141,7 @@ def show_cmd(
 
 @app.command("use")
 def use_cmd(name: Annotated[str, typer.Argument(help="Profile name")]) -> None:
+    """Set the default profile."""
     settings = load_settings()
     if name not in settings.profiles:
         known = ", ".join(sorted(settings.profiles)) or "(none configured)"
@@ -128,6 +156,7 @@ def remove_cmd(
     name: Annotated[str, typer.Argument(help="Profile name")],
     yes: Annotated[bool, typer.Option("--yes", help="Skip confirmation")] = False,
 ) -> None:
+    """Remove a saved profile."""
     settings = load_settings()
     if name not in settings.profiles:
         known = ", ".join(sorted(settings.profiles)) or "(none configured)"

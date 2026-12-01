@@ -31,6 +31,9 @@ Credentials are stored as **profiles** — saved sets of `username` + `api-key` 
 ```sh
 proxyrack profile add main                # asks for username, api-key (hidden)
 proxyrack profile add work --username <u> --api-key <k> --default-network mobile
+proxyrack profile add main --default-network premium --force
+                                          # change the default network; omitted values
+                                          # (username, api-key, network) keep stored ones
 proxyrack profile use main                # set the default profile
 proxyrack profile list                    # names, masked keys, default marker
 proxyrack profile remove work --yes
