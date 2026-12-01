@@ -131,3 +131,34 @@ def test_stats(httpx2_mock):
     with make_client() as client:
         raw = client.stats()
     assert raw["release"]["limit"] == 70
+
+
+def test_list_countries(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/countries").respond(json=["US", "FR", "DE"])
+    with make_client() as client:
+        raw = client.list_countries()
+    assert raw == ["US", "FR", "DE"]
+
+
+def test_list_country_cities(httpx2_mock):
+    route = httpx2_mock.get("http://api.proxyrack.net/countries/US/cities").respond(
+        json=["Dallas", "Chicago"]
+    )
+    with make_client() as client:
+        raw = client.list_country_cities("US")
+    assert raw == ["Dallas", "Chicago"]
+    assert route.calls.last.request.url.path == "/countries/US/cities"
+
+
+def test_list_country_isps(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/isps").respond(json=["NTT America"])
+    with make_client() as client:
+        raw = client.list_country_isps("US")
+    assert raw == ["NTT America"]
+
+
+def test_country_ip_count(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/count").respond(text="13889")
+    with make_client() as client:
+        value = client.country_ip_count("US")
+    assert value == 13889

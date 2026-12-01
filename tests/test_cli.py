@@ -418,6 +418,49 @@ def test_usage_concurrent_raw_output(monkeypatch, httpx2_mock):
     assert "40" in result.output
 
 
+def test_geo_countries_lines(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/countries").respond(json=["US", "FR", "DE"])
+    result = runner.invoke(app, ["geo", "countries", "--network", "unmetered"])
+    assert result.exit_code == 0
+    assert "US\nFR\nDE" in result.output
+
+
+def test_geo_cities_json(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    route = httpx2_mock.get("http://api.proxyrack.net/countries/US/cities").respond(
+        json=["Dallas", "Chicago"]
+    )
+    result = runner.invoke(app, ["geo", "cities", "US", "--network", "unmetered", "--json"])
+    assert result.exit_code == 0
+    assert '"Dallas"' in result.output
+    assert route.calls.last.request.url.path == "/countries/US/cities"
+
+
+def test_geo_isps_lines(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/isps").respond(json=["NTT America"])
+    result = runner.invoke(app, ["geo", "isps", "US", "--network", "unmetered"])
+    assert result.exit_code == 0
+    assert "NTT America" in result.output
+
+
+def test_geo_count_raw_number(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/count").respond(text="13889")
+    result = runner.invoke(app, ["geo", "count", "US", "--network", "unmetered"])
+    assert result.exit_code == 0
+    assert "13889" in result.output
+
+
+def test_geo_unknown_country_passthrough(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/countries/XX/count").respond(text="0")
+    result = runner.invoke(app, ["geo", "count", "XX", "--network", "unmetered"])
+    assert result.exit_code == 0
+    assert "0" in result.output
+
+
 SAMPLE_STATS = {
     "bandwidth": {"allowed": 62500000, "usage": 1024000},
     "concurrent": 3,

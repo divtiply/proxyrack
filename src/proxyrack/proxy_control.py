@@ -59,6 +59,22 @@ class ProxyControlClient(BaseClient):
         except ValueError:
             raise ProxyrackError(f"unexpected /concurrent response: {value!r}") from None
 
+    def list_countries(self) -> Any:
+        return self._request("GET", f"{API_BASE}/countries")
+
+    def list_country_cities(self, country: str) -> Any:
+        return self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/cities")
+
+    def list_country_isps(self, country: str) -> Any:
+        return self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/isps")
+
+    def country_ip_count(self, country: str) -> int:
+        value = self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/count")
+        try:
+            return int(str(value))
+        except ValueError:
+            raise ProxyrackError(f"unexpected /count response: {value!r}") from None
+
     def stats(self) -> Any:
         return self._request("GET", f"{API_BASE}/stats")
 

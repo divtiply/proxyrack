@@ -9,6 +9,9 @@ from proxyrack.cli import (
     connections as connections_commands,
 )
 from proxyrack.cli import (
+    geo as geo_commands,
+)
+from proxyrack.cli import (
     networks as networks_commands,
 )
 from proxyrack.cli import (
@@ -66,6 +69,7 @@ app.add_typer(config_commands.app, name="config")
 app.add_typer(profile_commands.app, name="profile")
 app.add_typer(sessions_commands.app, name="sessions")
 app.add_typer(connections_commands.app, name="connections")
+app.add_typer(geo_commands.app, name="geo")
 app.add_typer(usage_commands.app, name="usage")
 app.add_typer(passwords_commands.app, name="passwords")
 app.add_typer(subusers_commands.app, name="sub-users")

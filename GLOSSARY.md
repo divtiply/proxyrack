@@ -29,6 +29,16 @@ Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour p
 The number of connections currently open from the account, as seen by Proxyrack.
 _Avoid_: concurrent (as a noun), threads
 
+### Geo-targeting
+
+**Geo-Targeting**:
+Restricting proxy exits to a chosen **Country Code**, City, or ISP via request parameters; the proxy pool's available geo values are queryable through the **Proxy-Control API**.
+_Avoid_: region, locale
+
+**Country Code**:
+The two-letter country abbreviation (for example `US`) used by the **Geo-Targeting** endpoints and parameters.
+_Avoid_: country (when referring to the code), ISO code
+
 ### Credentials
 
 **API Key**:

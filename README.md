@@ -7,6 +7,13 @@ Covers both documented API surfaces:
 - **Proxy-Control API** - commands sent through the proxy tunnel itself (`api.proxyrack.net`): sticky sessions, releases, active connections, thread usage, stats, temporary passwords.
 - **Account API** - direct HTTPS calls to `app.proxyrack.com`: sub-users and shared access.
 
+Geo-targeting inventory (through the **Proxy-Control API**):
+
+- `proxyrack geo countries` - country codes available in the pool.
+- `proxyrack geo cities US` - cities available in a country.
+- `proxyrack geo isps US` - ISPs available in a country.
+- `proxyrack geo count US` - number of available IPs in a country.
+
 Plus local helpers for day-to-day use:
 
 - `proxyrack proxy-url` - compose ready-to-use proxy URLs with geo-targeting, TTL, session, auto-replace and other parameters.
@@ -65,6 +72,9 @@ proxyrack sessions release --network unmetered --all
 proxyrack connections list --proxy premium.residential.proxyrack.net:10000
 proxyrack usage concurrent
 proxyrack usage stats
+proxyrack geo countries
+proxyrack geo cities US
+proxyrack geo count US
 proxyrack passwords list
 proxyrack passwords create --label ci-job --ttl 300
 ```
