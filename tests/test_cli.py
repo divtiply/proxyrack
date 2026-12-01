@@ -1,3 +1,5 @@
+import json
+
 from typer.testing import CliRunner
 
 from proxyrack.cli.main import app
@@ -444,6 +446,78 @@ def test_sessions_show_table(monkeypatch, httpx2_mock):
     assert "sess-main" in result.output
     assert "88.175.18.203" in result.output
     assert "Free SAS" in result.output
+
+
+SAMPLE_WHITELIST = [
+    {
+        "id": "C5Ctf9gOR",
+        "ip": "203.0.113.7",
+        "label": "office",
+        "expiration": {
+            "time": "2026-12-02T22:39Z",
+            "seconds": 59,
+            "unixTimestamp": 1796164795,
+        },
+    }
+]
+
+
+def test_whitelist_list_table(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
+        json=SAMPLE_WHITELIST
+    )
+    result = runner.invoke(
+        app, ["whitelist", "list", "--network", "unmetered"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    assert "C5Ctf9gOR" in result.output
+    assert "203.0.113.7" in result.output
+    assert "office" in result.output
+
+
+def test_whitelist_list_json(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
+        json=SAMPLE_WHITELIST
+    )
+    result = runner.invoke(app, ["whitelist", "list", "--network", "unmetered", "--json"])
+    assert result.exit_code == 0
+    assert '"unixTimestamp"' in result.output
+
+
+def test_whitelist_add_defaults_to_current_ip(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    route = httpx2_mock.post("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
+        json=SAMPLE_WHITELIST[0]
+    )
+    result = runner.invoke(
+        app, ["whitelist", "add", "--expire-time", "86400", "--network", "unmetered"]
+    )
+    assert result.exit_code == 0
+    body = json.loads(route.calls.last.request.content)
+    assert body == {"expireTime": "86400"}
+    assert "Whitelisted" in result.output
+
+
+def test_whitelist_add_requires_expire_time(monkeypatch):
+    set_credentials(monkeypatch)
+    result = runner.invoke(
+        app, ["whitelist", "add", "--ip", "1.2.3.4", "--network", "unmetered"]
+    )
+    assert result.exit_code != 0
+
+
+def test_whitelist_remove(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/C5Ctf9gOR").respond(
+        text=""
+    )
+    result = runner.invoke(
+        app, ["whitelist", "remove", "C5Ctf9gOR", "--network", "unmetered"]
+    )
+    assert result.exit_code == 0
+    assert "Removed whitelist entry C5Ctf9gOR" in result.output
 
 
 def test_sessions_list_table(monkeypatch, httpx2_mock):

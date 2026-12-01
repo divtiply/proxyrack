@@ -79,6 +79,10 @@ proxyrack geo cities US
 proxyrack geo count US
 proxyrack passwords list
 proxyrack passwords create --label ci-job --ttl 300
+proxyrack whitelist add --expire-time 86400    # whitelist your current IP
+proxyrack whitelist add --ip 203.0.113.7 --label office --expire-time 2026-12-31T23:59:59Z
+proxyrack whitelist list
+proxyrack whitelist remove C5Ctf9gOR
 ```
 
 ### Account API (direct HTTPS)

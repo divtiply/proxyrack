@@ -32,6 +32,9 @@ from proxyrack.cli import (
 from proxyrack.cli import (
     usage as usage_commands,
 )
+from proxyrack.cli import (
+    whitelist as whitelist_commands,
+)
 from proxyrack.cli._context import set_profile_name, set_verbose
 from proxyrack.cli.output import err_console
 from proxyrack.errors import ProxyrackError
@@ -73,6 +76,7 @@ app.add_typer(geo_commands.app, name="geo")
 app.add_typer(usage_commands.app, name="usage")
 app.add_typer(passwords_commands.app, name="passwords")
 app.add_typer(subusers_commands.app, name="sub-users")
+app.add_typer(whitelist_commands.app, name="whitelist")
 app.command(name="proxy-url", help="Compose a ready-to-use proxy URL (local only)")(
     proxy_url.proxy_url
 )

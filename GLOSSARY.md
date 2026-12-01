@@ -66,6 +66,10 @@ _Avoid_: password (when unqualified), token
 A short-lived generated credential for proxy authentication, carrying a label and an expiry time.
 _Avoid_: temp key, temporary API key
 
+**IP Whitelist**:
+A Proxyrack-side list of client IP addresses allowed to use the account's proxies without username or **API Key** authentication; entries carry a label and an expiration, managed through the **Proxy-Control API**.
+_Avoid_: ACL, allowed IPs
+
 ### API surfaces
 
 **Proxy-Control API**:

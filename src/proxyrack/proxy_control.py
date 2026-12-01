@@ -81,6 +81,22 @@ class ProxyControlClient(BaseClient):
     def stats(self) -> Any:
         return self._request("GET", f"{API_BASE}/stats")
 
+    def list_ip_whitelist(self) -> Any:
+        return self._request("GET", f"{API_BASE}/v1-beta/ip-whitelist")
+
+    def add_ip_whitelist(self, *, ip: str | None, label: str | None, expire_time: str) -> Any:
+        body: dict[str, str] = {"expireTime": expire_time}
+        if ip is not None:
+            body["ip"] = ip
+        if label is not None:
+            body["label"] = label
+        return self._request("POST", f"{API_BASE}/v1-beta/ip-whitelist", json=body)
+
+    def delete_ip_whitelist(self, entry_id: str) -> Any:
+        return self._request(
+            "DELETE", f"{API_BASE}/v1-beta/ip-whitelist/{quote(entry_id, safe='')}"
+        )
+
     def create_temp_password(
         self, label: str, *, ttl_seconds: int | None = None, expire_at: int | None = None
     ) -> Any:

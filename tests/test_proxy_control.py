@@ -51,6 +51,42 @@ def test_list_sessions_returns_raw_json(httpx2_mock):
     assert raw == SAMPLE_SESSIONS
 
 
+def test_list_ip_whitelist(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(json=[])
+    with make_client() as client:
+        assert client.list_ip_whitelist() == []
+
+
+def test_add_ip_whitelist_sends_json_body(httpx2_mock):
+    route = httpx2_mock.post("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
+        json={"id": "abc", "ip": "1.2.3.4"}
+    )
+    with make_client() as client:
+        raw = client.add_ip_whitelist(ip="1.2.3.4", label="x", expire_time="86400")
+    assert raw == {"id": "abc", "ip": "1.2.3.4"}
+    body = json.loads(route.calls.last.request.content)
+    assert body == {"ip": "1.2.3.4", "label": "x", "expireTime": "86400"}
+
+
+def test_add_ip_whitelist_omits_absent_fields(httpx2_mock):
+    route = httpx2_mock.post("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
+        json={"id": "abc"}
+    )
+    with make_client() as client:
+        client.add_ip_whitelist(ip=None, label=None, expire_time="60")
+    body = json.loads(route.calls.last.request.content)
+    assert body == {"expireTime": "60"}
+
+
+def test_delete_ip_whitelist(httpx2_mock):
+    route = httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/abc").respond(
+        text=""
+    )
+    with make_client() as client:
+        assert client.delete_ip_whitelist("abc") == ""
+    assert route.calls.last.request.method == "DELETE"
+
+
 def test_session_info_fetches_by_identifier(httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/sess-main").respond(
         json=SAMPLE_SESSIONS[1]

@@ -61,6 +61,13 @@ class TemporaryPasswordCreated(TemporaryPassword):
     password: str | None = None
 
 
+class WhitelistedIp(_ApiModel):
+    id: str | None = None
+    ip: str | None = None
+    label: str | None = None
+    expiration: Expiration | None = None
+
+
 class ReleaseLimit(_ApiModel):
     count: int | None = None
     limit: int | None = None
