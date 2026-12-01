@@ -19,6 +19,10 @@ A **Port** that assigns a fresh proxy IP per connection, with no session; an HTT
 **Sticky Port**:
 A **Port** whose requests stay bound to one proxy IP for the life of a **Sticky Session**; sticky ports start at 10000 and go up, and the count depends on the subscription.
 
+**Rotation**:
+The scheduled replacement of a **Sticky Port**'s proxy IP; the interval is configurable, with a 3-minute minimum and no maximum. Private IPs rotate too — exclusive does not mean static; a **Sticky Session** pins one IP for its lifetime instead.
+_Avoid_: IP cycling, auto-replace (a different mechanism)
+
 **Sticky Session**:
 A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL and request parameters (geo-targeting, timeout, auto-replace).
 
