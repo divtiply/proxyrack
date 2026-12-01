@@ -55,6 +55,19 @@ def test_invalid_proxy_uptime_raises():
         ProxyUrlOptions(proxy_uptime="30x").params()
 
 
+def test_proxy_id_becomes_param():
+    assert ProxyUrlOptions(proxy_id="PD50KM5LD0").params() == ["proxyId=PD50KM5LD0"]
+
+
+def test_proxy_ip_becomes_param():
+    assert ProxyUrlOptions(proxy_ip="41.43.224.85").params() == ["proxyIp=41.43.224.85"]
+
+
+def test_proxy_id_and_proxy_ip_together_raise():
+    with pytest.raises(ProxyrackError, match="either --proxy-id or --proxy-ip"):
+        ProxyUrlOptions(proxy_id="PD50KM5LD0", proxy_ip="41.43.224.85").params()
+
+
 def test_extra_param_without_equals_raises():
     with pytest.raises(ProxyrackError, match="key=value"):
         ProxyUrlOptions(extra_params=["bogus"]).params()

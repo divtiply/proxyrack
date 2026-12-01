@@ -28,6 +28,14 @@ A user-chosen identifier for one of several sessions sharing a **Sticky Port**; 
 **Release**:
 Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour per account.
 
+**Proxy ID**:
+An identifier of one specific proxy (a known exit) in the pool, reported by usage stats and session details; a connection can be pinned to it via the `proxyId` request parameter or an **Exit IP**.
+_Avoid_: proxy hash, node ID
+
+**Exit IP**:
+The IP address a request leaves the pool from, reported by usage stats; a connection can be pinned to a known exit via the `proxyIp` request parameter or a **Proxy ID**.
+_Avoid_: proxy IP, outbound IP
+
 **Thread Usage**:
 The number of connections currently open from the account, as seen by Proxyrack.
 _Avoid_: concurrent (as a noun), threads

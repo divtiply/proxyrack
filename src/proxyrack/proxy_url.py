@@ -23,6 +23,8 @@ class ProxyUrlOptions:
     country: str | None = None
     city: str | None = None
     isp: str | None = None
+    proxy_id: str | None = None
+    proxy_ip: str | None = None
     auto_replace: str | None = None
     timeout_seconds: int | None = None
     os_name: str | None = None
@@ -45,6 +47,8 @@ class ProxyUrlOptions:
                 f"invalid proxy uptime {self.proxy_uptime!r}; "
                 "expected <number><s|m|h|d>, e.g. 30m or 1d"
             )
+        if self.proxy_id is not None and self.proxy_ip is not None:
+            raise ProxyrackError("use either --proxy-id or --proxy-ip, not both")
         params: list[str] = []
         for key, value in (
             ("session", self.session),
@@ -53,6 +57,8 @@ class ProxyUrlOptions:
             ("country", self.country),
             ("city", self.city),
             ("isp", self.isp),
+            ("proxyId", self.proxy_id),
+            ("proxyIp", self.proxy_ip),
             ("autoReplace", self.auto_replace),
             ("timeoutSeconds", self.timeout_seconds),
             ("osName", self.os_name),

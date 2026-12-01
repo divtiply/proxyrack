@@ -97,6 +97,10 @@ proxyrack sub-users delete bob
 proxyrack proxy-url --network mobile --country us --session s1
 # user;session=s1;country=us:<api-key>@mobile.residential.proxyrack.net:10000
 
+# pin a known exit by Proxy ID or Exit IP (both are shown by `proxyrack usage stats`)
+proxyrack proxy-url --network unmetered --proxy-id PD50KM5LD0
+proxyrack proxy-url --network unmetered --proxy-ip 41.43.224.85
+
 proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace strict --format host-port-user-pass
 ```
 

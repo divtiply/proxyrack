@@ -392,6 +392,23 @@ def test_proxy_url_rejects_bad_auto_replace():
     assert "auto-replace" in str(result.exception)
 
 
+def test_proxy_url_rejects_proxy_id_with_proxy_ip():
+    result = runner.invoke(
+        app,
+        [
+            "proxy-url",
+            "--network",
+            "mobile",
+            "--proxy-id",
+            "PD50KM5LD0",
+            "--proxy-ip",
+            "41.43.224.85",
+        ],
+    )
+    assert result.exit_code == 1
+    assert "--proxy-id" in str(result.exception)
+
+
 def test_sessions_list_json(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
