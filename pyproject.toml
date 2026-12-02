@@ -1,6 +1,6 @@
 [project]
 name = "proxyrack"
-version = "0.1.0"
+version = "0.1.1"
 description = "API wrapper and CLI client for the Proxyrack proxy service"
 readme = "README.md"
 license = "MIT"
