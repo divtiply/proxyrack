@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   checks:
-    uses: ./.github/workflows/tests.yaml
+    uses: ./.github/workflows/checks.yaml
 
   build:
     needs: checks

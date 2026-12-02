@@ -7,7 +7,7 @@ on:
 
 jobs:
   checks:
-    uses: ./.github/workflows/tests.yaml
+    uses: ./.github/workflows/checks.yaml
 
   commit-lint:
     if: github.event_name == 'pull_request'
