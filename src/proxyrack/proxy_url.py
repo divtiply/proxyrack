@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from proxyrack.errors import ProxyrackError
 
 AUTO_REPLACE_MODES = ("loose", "strict", "any", "none")
+GEO_DB_NAMES = ("maxmind", "ipinfo")
 OS_NAMES = ("Windows", "Linux", "Mac OS X", "FreeBSD")
 URL_FORMATS = ("url", "userinfo", "host-port-user-pass", "host-port")
 UPTIME_PATTERN = re.compile(r"^\d+[smhd]$")
@@ -23,6 +24,7 @@ class ProxyUrlOptions:
     country: str | None = None
     city: str | None = None
     isp: str | None = None
+    geo_db: str | None = None
     proxy_id: str | None = None
     proxy_ip: str | None = None
     auto_replace: str | None = None
@@ -42,6 +44,11 @@ class ProxyUrlOptions:
             raise ProxyrackError(
                 f"invalid OS name {self.os_name!r}; valid names: {', '.join(OS_NAMES)}"
             )
+        if self.geo_db is not None and self.geo_db not in GEO_DB_NAMES:
+            raise ProxyrackError(
+                f"invalid geolocation database {self.geo_db!r}; "
+                f"valid names: {', '.join(GEO_DB_NAMES)}"
+            )
         if self.proxy_uptime is not None and not UPTIME_PATTERN.match(self.proxy_uptime):
             raise ProxyrackError(
                 f"invalid proxy uptime {self.proxy_uptime!r}; "
@@ -57,6 +64,7 @@ class ProxyUrlOptions:
             ("country", self.country),
             ("city", self.city),
             ("isp", self.isp),
+            ("geoDb", self.geo_db),
             ("proxyId", self.proxy_id),
             ("proxyIp", self.proxy_ip),
             ("autoReplace", self.auto_replace),

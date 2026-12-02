@@ -411,6 +411,12 @@ def test_proxy_url_rejects_proxy_id_with_proxy_ip():
     assert "--proxy-id" in str(result.exception)
 
 
+def test_proxy_url_rejects_bad_geo_db():
+    result = runner.invoke(app, ["proxy-url", "--network", "mobile", "--geo-db", "nosuchdb"])
+    assert result.exit_code == 1
+    assert "geolocation database" in str(result.exception)
+
+
 def test_sessions_list_json(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
@@ -425,9 +431,7 @@ def test_sessions_show_json(monkeypatch, httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/10001").respond(
         json=SAMPLE_SESSIONS[0]
     )
-    result = runner.invoke(
-        app, ["sessions", "show", "10001", "--network", "unmetered", "--json"]
-    )
+    result = runner.invoke(app, ["sessions", "show", "10001", "--network", "unmetered", "--json"])
     assert result.exit_code == 0
     assert '"expireTime"' in result.output
 
@@ -464,9 +468,7 @@ SAMPLE_WHITELIST = [
 
 def test_whitelist_list_table(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
-    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
-        json=SAMPLE_WHITELIST
-    )
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(json=SAMPLE_WHITELIST)
     result = runner.invoke(
         app, ["whitelist", "list", "--network", "unmetered"], env={"COLUMNS": "250"}
     )
@@ -478,9 +480,7 @@ def test_whitelist_list_table(monkeypatch, httpx2_mock):
 
 def test_whitelist_list_json(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
-    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(
-        json=SAMPLE_WHITELIST
-    )
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(json=SAMPLE_WHITELIST)
     result = runner.invoke(app, ["whitelist", "list", "--network", "unmetered", "--json"])
     assert result.exit_code == 0
     assert '"unixTimestamp"' in result.output
@@ -502,20 +502,14 @@ def test_whitelist_add_defaults_to_current_ip(monkeypatch, httpx2_mock):
 
 def test_whitelist_add_requires_expire_time(monkeypatch):
     set_credentials(monkeypatch)
-    result = runner.invoke(
-        app, ["whitelist", "add", "--ip", "1.2.3.4", "--network", "unmetered"]
-    )
+    result = runner.invoke(app, ["whitelist", "add", "--ip", "1.2.3.4", "--network", "unmetered"])
     assert result.exit_code != 0
 
 
 def test_whitelist_remove(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
-    httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/C5Ctf9gOR").respond(
-        text=""
-    )
-    result = runner.invoke(
-        app, ["whitelist", "remove", "C5Ctf9gOR", "--network", "unmetered"]
-    )
+    httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/C5Ctf9gOR").respond(text="")
+    result = runner.invoke(app, ["whitelist", "remove", "C5Ctf9gOR", "--network", "unmetered"])
     assert result.exit_code == 0
     assert "Removed whitelist entry C5Ctf9gOR" in result.output
 

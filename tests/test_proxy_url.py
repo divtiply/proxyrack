@@ -68,6 +68,15 @@ def test_proxy_id_and_proxy_ip_together_raise():
         ProxyUrlOptions(proxy_id="PD50KM5LD0", proxy_ip="41.43.224.85").params()
 
 
+def test_geo_db_becomes_param():
+    assert ProxyUrlOptions(geo_db="ipinfo").params() == ["geoDb=ipinfo"]
+
+
+def test_invalid_geo_db_raises():
+    with pytest.raises(ProxyrackError, match="geolocation database"):
+        ProxyUrlOptions(geo_db="nosuchdb").params()
+
+
 def test_extra_param_without_equals_raises():
     with pytest.raises(ProxyrackError, match="key=value"):
         ProxyUrlOptions(extra_params=["bogus"]).params()

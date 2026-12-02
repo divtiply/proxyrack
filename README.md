@@ -115,6 +115,9 @@ proxyrack proxy-url --network unmetered --country US --city LosAngeles,Denver --
 # a leading minus excludes a value (use the --flag=value form so the minus is not read as a flag)
 proxyrack proxy-url --network unmetered --country=-US
 
+# geo matching uses Maxmind by default; switch the geolocation database
+proxyrack proxy-url --network unmetered --country US --geo-db ipinfo
+
 proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace strict --format host-port-user-pass
 ```
 

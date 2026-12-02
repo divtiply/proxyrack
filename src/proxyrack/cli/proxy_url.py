@@ -30,13 +30,21 @@ def proxy_url(
     country: Annotated[str | None, typer.Option("--country", help="Country code, e.g. us")] = None,
     city: Annotated[str | None, typer.Option("--city", help="City name")] = None,
     isp: Annotated[str | None, typer.Option("--isp", help="ISP name")] = None,
+    geo_db: Annotated[
+        str | None,
+        typer.Option("--geo-db", help="Geolocation database: maxmind (default) | ipinfo"),
+    ] = None,
     proxy_id: Annotated[
         str | None,
-        typer.Option("--proxy-id", help="Proxy ID pinning a specific exit (see `proxyrack usage stats`)"),
+        typer.Option(
+            "--proxy-id", help="Proxy ID pinning a specific exit (see `proxyrack usage stats`)"
+        ),
     ] = None,
     proxy_ip: Annotated[
         str | None,
-        typer.Option("--proxy-ip", help="Exit IP pinning a specific proxy (see `proxyrack usage stats`)"),
+        typer.Option(
+            "--proxy-ip", help="Exit IP pinning a specific proxy (see `proxyrack usage stats`)"
+        ),
     ] = None,
     auto_replace: Annotated[
         str | None, typer.Option("--auto-replace", help="loose | strict | any | none")
@@ -72,6 +80,7 @@ def proxy_url(
         country=country,
         city=city,
         isp=isp,
+        geo_db=geo_db,
         proxy_id=proxy_id,
         proxy_ip=proxy_ip,
         auto_replace=auto_replace,
