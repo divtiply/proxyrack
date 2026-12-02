@@ -13,3 +13,7 @@ The five canonical triage labels are used as-is (`needs-triage`, `needs-info`, `
 ### Domain docs
 
 Single-context layout: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+
+### Live API probing
+
+Probing the live Proxyrack API from an agent session: credential-safety rules and tunnel recipes. See `docs/agents/live-api.md`.
