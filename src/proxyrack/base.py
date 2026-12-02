@@ -12,7 +12,7 @@ ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 def unexpected_reply(raw: object) -> ProxyrackError:
-    return ProxyrackError("unexpected API reply; run with --json to see the raw response", raw=raw)
+    return ProxyrackError("unexpected API reply; the raw response is printed below", raw=raw)
 
 
 def validated(raw: object, model: type[ModelT]) -> ModelT:
