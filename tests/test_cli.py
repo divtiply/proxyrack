@@ -2,6 +2,7 @@ import json
 
 from typer.testing import CliRunner
 
+from proxyrack.cli._options import make_proxy_control_client
 from proxyrack.cli.main import app
 from proxyrack.config import load_settings
 
@@ -438,9 +439,24 @@ def test_sessions_show_json(monkeypatch, httpx2_mock):
 
 def test_sessions_show_table(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
-    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/sess-main").respond(
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/10001").respond(
         json=SAMPLE_SESSIONS[0]
     )
+    result = runner.invoke(
+        app,
+        ["sessions", "show", "10001", "--network", "unmetered"],
+        env={"COLUMNS": "250"},
+    )
+    assert result.exit_code == 0
+    assert "sess-main" in result.output
+    assert "88.175.18.203" in result.output
+    assert "Free SAS" in result.output
+
+
+def test_sessions_show_resolves_session_name(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    named = dict(SAMPLE_SESSIONS[0], id="10000-sess-main", port=10000)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=[named])
     result = runner.invoke(
         app,
         ["sessions", "show", "sess-main", "--network", "unmetered"],
@@ -449,7 +465,25 @@ def test_sessions_show_table(monkeypatch, httpx2_mock):
     assert result.exit_code == 0
     assert "sess-main" in result.output
     assert "88.175.18.203" in result.output
-    assert "Free SAS" in result.output
+
+
+def test_sessions_show_unknown_name_fails_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=[])
+    result = runner.invoke(app, ["sessions", "show", "nope", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "nope" in str(result.exception)
+
+
+def test_sessions_show_ambiguous_name_fails_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    first = dict(SAMPLE_SESSIONS[0], id="10001-sess-main", port=10001)
+    second = dict(SAMPLE_SESSIONS[0], id="10002-sess-main", port=10002)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=[first, second])
+    result = runner.invoke(app, ["sessions", "show", "sess-main", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "10001-sess-main" in str(result.exception)
+    assert "10002-sess-main" in str(result.exception)
 
 
 SAMPLE_WHITELIST = [
@@ -645,6 +679,42 @@ def test_usage_threads_raw_output(monkeypatch, httpx2_mock):
     result = runner.invoke(app, ["usage", "threads", "--network", "unmetered"])
     assert result.exit_code == 0
     assert "40" in result.output
+
+
+def test_client_factory_applies_port_and_session(monkeypatch):
+    set_credentials(monkeypatch)
+    client = make_proxy_control_client("unmetered", port=10001, session="grillR2")
+    assert client.port == 10001
+    assert client.username.endswith(";session=grillR2")
+
+
+def test_client_factory_defaults(monkeypatch):
+    set_credentials(monkeypatch)
+    client = make_proxy_control_client("unmetered")
+    assert client.port == 10000
+    assert client.username == "user"
+
+
+def test_usage_stats_port_and_session_rows(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/stats").respond(json=SAMPLE_STATS)
+    result = runner.invoke(
+        app,
+        [
+            "usage",
+            "stats",
+            "--network",
+            "unmetered",
+            "--port",
+            "10001",
+            "--session",
+            "grillR2",
+        ],
+        env={"COLUMNS": "250"},
+    )
+    assert result.exit_code == 0
+    assert "grillR2" in result.output
+    assert "10001" in result.output
 
 
 def test_geo_countries_lines(monkeypatch, httpx2_mock):

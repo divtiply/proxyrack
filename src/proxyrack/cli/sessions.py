@@ -68,8 +68,31 @@ def show_cmd(
     json_output: JsonOption = False,
 ) -> None:
     """Show one sticky session by port number or session name."""
+    if session.isdigit():
+        with make_proxy_control_client(network) as client:
+            raw = client.session_info(session)
+        if json_output:
+            print_json(raw)
+            return
+        info = StickySession.model_validate(raw)
+        print_table("Sticky session", _table_columns(wide=True), [info])
+        return
+    # The lookup endpoint only accepts port numbers; resolve names via the list.
     with make_proxy_control_client(network) as client:
-        raw = client.session_info(session)
+        sessions = client.list_sessions()
+    matches = [
+        item
+        for item in sessions
+        if item.get("id") == session or str(item.get("id")).endswith(f"-{session}")
+    ]
+    if not matches:
+        raise ProxyrackError(
+            f"no session named {session!r}; named sessions are listed as <port>-<name> ids"
+        )
+    if len(matches) > 1:
+        ids = ", ".join(str(item.get("id")) for item in matches)
+        raise ProxyrackError(f"session name {session!r} is ambiguous: {ids}")
+    raw = matches[0]
     if json_output:
         print_json(raw)
         return

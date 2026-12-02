@@ -45,7 +45,7 @@ A **Sticky Port** setting that decides what happens when its assigned proxy goes
 _Avoid_: fallback, rotation (the scheduled replacement)
 
 **Session Name**:
-A user-chosen identifier for one of several sessions sharing a **Sticky Port**; the **Proxy-Control API** reports it as the session `id`, falling back to the port number when no name was given.
+A user-chosen identifier for one of several sessions sharing a **Sticky Port**; each name holds its own proxy binding on that port, whatever the **Network**. The **Proxy-Control API** lists it under the composite session `id` `{port}-{name}`, falling back to the bare port number when no name was given; a session only exists once real traffic flows through it — control requests alone create none.
 
 **Release**:
 Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour per account.
