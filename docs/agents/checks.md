@@ -10,4 +10,4 @@ Git hooks (prek) enforce the same list locally; install them once per clone with
 | `commit-msg` | commitizen (conventional commits) |
 | `pre-push` | `ty check src tests`, `pytest` |
 
-Tool versions are pinned by `uv.lock`: every check hook runs through `uv run`. CI selects hooks with `--group ci`; a new check hook must join that group or CI won't run it. Commit messages are also checked across a PR range by the `commit-lint` job in `ci.yaml`.
+Tool versions are pinned by `uv.lock`: every check hook runs through `uv run`. CI selects hooks with `--group ci`; a new check hook must join that group or CI won't run it. Commit messages are also checked across a PR range by the `commit-lint` job in `ci.yaml`. Pushes to `main` are deliberately not re-checked remotely: the commit-msg hook is the enforcement point, and `git commit --no-verify` is an accepted escape hatch.
