@@ -34,17 +34,17 @@ def _table_columns(wide: bool) -> list[tuple[str, Callable[[Any], Any]]]:
     columns: list[tuple[str, Callable[[Any], Any]]] = [
         ("Session", lambda s: _session_label(s)),
         ("Port", lambda s: s.port),
-        ("Expires", lambda s: s.expire_time),
-        ("Params", lambda s: _format_params(s.request_params)),
+        ("IP", lambda s: s.proxy.ip if s.proxy else None),
         ("Proxy ID", lambda s: s.proxy.id if s.proxy else None),
         ("Country", lambda s: s.country),
         ("City", lambda s: s.proxy.city if s.proxy else None),
         ("ISP", lambda s: s.proxy.isp if s.proxy else None),
-        ("IP", lambda s: s.proxy.ip if s.proxy else None),
         ("Online", lambda s: s.proxy.online if s.proxy else None),
+        ("Expires", lambda s: s.expire_time),
+        ("Params", lambda s: _format_params(s.request_params)),
     ]
     if not wide:
-        narrow = {"Params", "Proxy ID", "City", "ISP"}
+        narrow = {"Proxy ID", "City", "ISP", "Params"}
         columns = [column for column in columns if column[0] not in narrow]
     return columns
 
