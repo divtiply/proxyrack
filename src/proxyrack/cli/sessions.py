@@ -109,19 +109,30 @@ def release_cmd(
             help="Sticky port to release (the request is sent through that port)",
         ),
     ] = None,
+    session: Annotated[
+        str | None,
+        typer.Option(
+            "--session",
+            help="Named session on that port to release (requires --port)",
+        ),
+    ] = None,
     release_all: Annotated[bool, typer.Option("--all", help="Release all sticky sessions")] = False,
     network: NetworkOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Release one sticky session by port, or all of them."""
+    if session is not None and port is None:
+        raise ProxyrackError("--session requires --port <N>")
     if (port is None) == (not release_all):
         raise ProxyrackError("specify exactly one of --port <N> or --all")
-    with make_proxy_control_client(network, port=port) as client:
+    with make_proxy_control_client(network, port=port, session=session) as client:
         raw = client.release_all() if release_all else client.release()
     if json_output:
         print_json(raw)
         return
     if release_all:
         console.print("[green]Released all sticky sessions.[/green]")
+    elif session is not None:
+        console.print(f"[green]Released sticky session {session} on port {port}.[/green]")
     else:
         console.print(f"[green]Released sticky session on port {port}.[/green]")

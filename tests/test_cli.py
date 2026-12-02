@@ -637,6 +637,47 @@ def test_release_port(monkeypatch, httpx2_mock):
     assert route.calls.last.request.method == "GET"
 
 
+def test_release_port_and_session(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/release").respond(json={"success": True})
+    result = runner.invoke(
+        app,
+        ["sessions", "release", "--network", "unmetered", "--port", "10001", "--session", "mgr"],
+    )
+    assert result.exit_code == 0
+    assert "mgr" in result.output
+    assert "10001" in result.output
+
+
+def test_release_session_requires_port(monkeypatch):
+    set_credentials(monkeypatch)
+    result = runner.invoke(
+        app, ["sessions", "release", "--network", "unmetered", "--session", "mgr"]
+    )
+    assert result.exit_code == 1
+    assert "--session" in str(result.exception)
+
+
+def test_release_session_rejects_all(monkeypatch):
+    set_credentials(monkeypatch)
+    result = runner.invoke(
+        app,
+        [
+            "sessions",
+            "release",
+            "--network",
+            "unmetered",
+            "--port",
+            "10001",
+            "--session",
+            "mgr",
+            "--all",
+        ],
+    )
+    assert result.exit_code == 1
+    assert "specify exactly one of" in str(result.exception)
+
+
 def test_sub_users_list_handles_envelope(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(
