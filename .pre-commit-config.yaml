@@ -1,0 +1,60 @@
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+
+repos:
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-json
+        stages: [pre-commit]
+        groups: [ci]
+      - id: check-yaml
+        args: [--unsafe]
+        stages: [pre-commit]
+        groups: [ci]
+      - id: check-toml
+        stages: [pre-commit]
+        groups: [ci]
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+        groups: [ci]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        stages: [pre-commit]
+        groups: [ci]
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check .
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+        groups: [ci]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check .
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+        groups: [ci]
+      - id: ty
+        name: ty check
+        entry: uv run ty check src tests
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        groups: [ci]
+      - id: pytest
+        name: pytest
+        entry: uv run pytest
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        groups: [ci]

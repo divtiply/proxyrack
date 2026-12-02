@@ -17,3 +17,7 @@ Single-context layout: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain
 ### Live API probing
 
 Probing the live Proxyrack API from an agent session: credential-safety rules and tunnel recipes. See `docs/agents/live-api.md`.
+
+### Checks
+
+Before pushing, run the CI mirror: `uv run prek run --group ci --all-files` — the same hooks `.github/workflows/checks.yaml` runs. Git hooks (prek) run ruff and file checks on commit, `ty` + `pytest` on push, commitizen on commit messages; install them once with `uv run prek install`.
