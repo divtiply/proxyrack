@@ -168,3 +168,12 @@ def test_save_settings_failed_write_keeps_old_file(tmp_path, monkeypatch):
 def test_save_settings_file_is_owner_only(tmp_path):
     path = save_settings(make_settings(), tmp_path / "config.toml")
     assert path.stat().st_mode & 0o077 == 0
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_save_settings_tightens_reused_temp_file(tmp_path):
+    path = tmp_path / "config.toml"
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_bytes(b"stale")
+    result = save_settings(make_settings(), path)
+    assert result.stat().st_mode & 0o077 == 0

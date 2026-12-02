@@ -104,6 +104,8 @@ def save_settings(settings: Settings, path: Path | None = None) -> Path:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as handle:
             tomli_w.dump(data, handle)
+        # O_CREAT mode only applies at creation: tighten a reused leftover too.
+        os.chmod(tmp, 0o600)
         os.replace(tmp, file)
     finally:
         with suppress(OSError):
