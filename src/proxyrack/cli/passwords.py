@@ -6,6 +6,7 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
+    parse_api_list,
     parse_api_model,
 )
 from proxyrack.cli.output import console, print_json, print_table
@@ -26,7 +27,7 @@ def list_cmd(
     if json_output:
         print_json(raw)
         return
-    passwords = [TemporaryPassword.model_validate(item) for item in raw]
+    passwords = parse_api_list(TemporaryPassword, raw)
     print_table(
         "Temporary passwords",
         [

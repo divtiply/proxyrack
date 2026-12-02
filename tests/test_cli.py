@@ -486,6 +486,16 @@ def test_sessions_show_ambiguous_name_fails_cleanly(monkeypatch, httpx2_mock):
     assert "10002-sess-main" in str(result.exception)
 
 
+def test_sessions_list_unexpected_shape_fails_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(
+        json={"message": "tunnel hiccup"}
+    )
+    result = runner.invoke(app, ["sessions", "list", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "unexpected API reply" in str(result.exception)
+
+
 SAMPLE_WHITELIST = [
     {
         "id": "C5Ctf9gOR",
@@ -827,6 +837,26 @@ def test_geo_unknown_country_passthrough(monkeypatch, httpx2_mock):
     result = runner.invoke(app, ["geo", "count", "XX", "--network", "unmetered"])
     assert result.exit_code == 0
     assert "0" in result.output
+
+
+def test_geo_list_unexpected_shape_fails_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/cities").respond(
+        json={"error": "bad gateway"}
+    )
+    result = runner.invoke(app, ["geo", "cities", "US", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "unexpected API reply" in str(result.exception)
+
+
+def test_geo_counts_unexpected_shape_fails_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get(
+        "http://api.proxyrack.net/v1-beta/countries/US/cities?includeCount=true"
+    ).respond(json=["Dallas", "Chicago"])
+    result = runner.invoke(app, ["geo", "cities", "US", "--counts", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "unexpected API reply" in str(result.exception)
 
 
 SAMPLE_STATS = {

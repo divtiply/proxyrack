@@ -7,6 +7,8 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
+    parse_api_list,
+    parse_api_shape,
 )
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.errors import ProxyrackError
@@ -64,7 +66,7 @@ def list_cmd(
     if json_output:
         print_json(raw)
         return
-    sessions = [StickySession.model_validate(item) for item in raw]
+    sessions = parse_api_list(StickySession, raw)
     print_table("Active sticky sessions", _table_columns(wide), sessions)
 
 
@@ -86,7 +88,7 @@ def show_cmd(
         return
     # The lookup endpoint only accepts port numbers; resolve names via the list.
     with make_proxy_control_client(network) as client:
-        sessions = client.list_sessions()
+        sessions = parse_api_shape(client.list_sessions(), list)
     matches = [
         item
         for item in sessions

@@ -4,6 +4,7 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
+    parse_api_list,
 )
 from proxyrack.cli.output import print_json, print_table
 from proxyrack.models import ActiveConnection
@@ -22,7 +23,7 @@ def list_cmd(
     if json_output:
         print_json(raw)
         return
-    connections = [ActiveConnection.model_validate(item) for item in raw]
+    connections = parse_api_list(ActiveConnection, raw)
     print_table(
         "Active connections",
         [

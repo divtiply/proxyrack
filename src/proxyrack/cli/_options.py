@@ -25,14 +25,30 @@ NetworkOption = Annotated[
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
 
 
+def _unexpected_reply() -> ProxyrackError:
+    return ProxyrackError("unexpected API reply; run with --json to see the raw response")
+
+
 def parse_api_model(model: type[BaseModel], raw: object) -> Any:
     """Validate an API reply, or fail cleanly instead of a pydantic traceback."""
     try:
         return model.model_validate(raw)
     except ValidationError:
-        raise ProxyrackError(
-            "unexpected API reply; run with --json to see the raw response"
-        ) from None
+        raise _unexpected_reply() from None
+
+
+def parse_api_list(model: type[BaseModel], raw: object) -> list[Any]:
+    """Validate a list reply item by item, or fail cleanly instead of a traceback."""
+    if not isinstance(raw, list):
+        raise _unexpected_reply()
+    return [parse_api_model(model, item) for item in raw]
+
+
+def parse_api_shape(raw: object, shape: type) -> Any:
+    """Require a list or dict reply shape, or fail cleanly instead of a traceback."""
+    if not isinstance(raw, shape):
+        raise _unexpected_reply()
+    return raw
 
 
 def current_profile(settings: Settings) -> Profile | None:
