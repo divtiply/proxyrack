@@ -36,20 +36,13 @@ class ProxyUrlOptions:
     extra_params: list[str] = field(default_factory=list)
 
     def params(self) -> list[str]:
-        if self.auto_replace is not None and self.auto_replace not in AUTO_REPLACE_MODES:
-            raise ProxyrackError(
-                f"invalid auto-replace mode {self.auto_replace!r}; "
-                f"valid modes: {', '.join(AUTO_REPLACE_MODES)}"
-            )
-        if self.os_name is not None and self.os_name not in OS_NAMES:
-            raise ProxyrackError(
-                f"invalid OS name {self.os_name!r}; valid names: {', '.join(OS_NAMES)}"
-            )
-        if self.geo_db is not None and self.geo_db not in GEO_DB_NAMES:
-            raise ProxyrackError(
-                f"invalid geolocation database {self.geo_db!r}; "
-                f"valid names: {', '.join(GEO_DB_NAMES)}"
-            )
+        for label, value, valid in (
+            ("auto-replace", self.auto_replace, AUTO_REPLACE_MODES),
+            ("OS name", self.os_name, OS_NAMES),
+            ("geolocation database", self.geo_db, GEO_DB_NAMES),
+        ):
+            if value is not None and value not in valid:
+                raise ProxyrackError(f"invalid {label} {value!r}; valid names: {', '.join(valid)}")
         if self.proxy_uptime is not None and not UPTIME_PATTERN.match(self.proxy_uptime):
             raise ProxyrackError(
                 f"invalid proxy uptime {self.proxy_uptime!r}; "
@@ -97,10 +90,11 @@ def compose_proxy_url(
         raise ProxyrackError(f"invalid format {fmt!r}; valid formats: {', '.join(URL_FORMATS)}")
     params = options.params()
     suffix = f";{';'.join(params)}" if params else ""
-    userinfo = f"{quote(f'{username}{suffix}', safe=';=')}:{quote(password, safe='')}"
+    userinfo = f"{username}{suffix}:{password}"
     hostport = f"{host}:{port}"
     if fmt == "url":
-        return f"{userinfo}@{hostport}"
+        encoded = f"{quote(f'{username}{suffix}', safe=';=')}:{quote(password, safe='')}"
+        return f"{encoded}@{hostport}"
     if fmt == "userinfo":
         return userinfo
     if fmt == "host-port-user-pass":

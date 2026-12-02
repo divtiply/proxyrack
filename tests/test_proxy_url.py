@@ -93,10 +93,10 @@ def test_password_is_percent_encoded_in_url_format():
     assert url == f"user;session=s1:p%40ss%3Aword@{HOST}:{PORT}"
 
 
-def test_credentials_are_encoded_in_other_credential_formats():
+def test_credential_formats_other_than_url_stay_raw():
     value = compose_proxy_url("user", "p@ss word", HOST, PORT, ProxyUrlOptions(), fmt="userinfo")
-    assert value == "user:p%40ss%20word"
+    assert value == "user:p@ss word"
     value = compose_proxy_url(
         "user", "p@ss word", HOST, PORT, ProxyUrlOptions(), fmt="host-port-user-pass"
     )
-    assert value == f"{HOST}:{PORT}:user:p%40ss%20word"
+    assert value == f"{HOST}:{PORT}:user:p@ss word"
