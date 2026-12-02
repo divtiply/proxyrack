@@ -171,10 +171,10 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org) via [
 ```sh
 uv run cz commit   # interactive conventional commit helper
 uv run cz check    # validate a commit message
-uv run cz bump     # bump version (pyproject + git tag) and update CHANGELOG.md
+uv run cz bump     # bump version (pyproject + uv.lock + package __version__, git tag) and update CHANGELOG.md
 ```
 
-PR commit messages are linted in CI (`commit-lint` job). Before the first release, tag the current version so `cz bump` has a base: `git tag v0.1.0`.
+PR commit messages are linted in CI (`commit-lint` job). Before the first release, tag the current version so `cz bump` has a base: `git tag v0.1.0`. Run `cz bump` with `--yes` in scripts and agent shells: without a TTY it stops at its prompts (e.g. "Is this the first tag created?" until the first release tag exists).
 
 ## License
 
