@@ -55,7 +55,7 @@ def list_cmd(
     json_output: JsonOption = False,
     wide: Annotated[
         bool,
-        typer.Option("--wide", help="Show all columns (params, proxy ID, city, ISP)"),
+        typer.Option("--wide", help="Show all columns (proxy ID, city, ISP, params)"),
     ] = False,
 ) -> None:
     """List active sticky sessions."""
