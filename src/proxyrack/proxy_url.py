@@ -6,6 +6,7 @@ Parameters travel inside the username using the semicolon syntax:
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
 from proxyrack.errors import ProxyrackError
 
@@ -96,7 +97,7 @@ def compose_proxy_url(
         raise ProxyrackError(f"invalid format {fmt!r}; valid formats: {', '.join(URL_FORMATS)}")
     params = options.params()
     suffix = f";{';'.join(params)}" if params else ""
-    userinfo = f"{username}{suffix}:{password}"
+    userinfo = f"{quote(f'{username}{suffix}', safe=';=')}:{quote(password, safe='')}"
     hostport = f"{host}:{port}"
     if fmt == "url":
         return f"{userinfo}@{hostport}"

@@ -85,3 +85,18 @@ def test_extra_param_without_equals_raises():
 def test_extra_params_are_appended():
     options = ProxyUrlOptions(extra_params=["country=us", "udp=true"])
     assert options.params() == ["country=us", "udp=true"]
+
+
+def test_password_is_percent_encoded_in_url_format():
+    options = ProxyUrlOptions(session="s1")
+    url = compose_proxy_url("user", "p@ss:word", HOST, PORT, options)
+    assert url == f"user;session=s1:p%40ss%3Aword@{HOST}:{PORT}"
+
+
+def test_credentials_are_encoded_in_other_credential_formats():
+    value = compose_proxy_url("user", "p@ss word", HOST, PORT, ProxyUrlOptions(), fmt="userinfo")
+    assert value == "user:p%40ss%20word"
+    value = compose_proxy_url(
+        "user", "p@ss word", HOST, PORT, ProxyUrlOptions(), fmt="host-port-user-pass"
+    )
+    assert value == f"{HOST}:{PORT}:user:p%40ss%20word"
