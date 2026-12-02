@@ -10,8 +10,9 @@ Single context for a Python API wrapper and CLI client for the Proxyrack proxy s
 A proxy product endpoint (host plus default port) such as `unmetered.residential.proxyrack.net:10000`, selected by subscription type.
 _Avoid_: product, plan, endpoint (when unqualified)
 
-**Category**:
+**Network Category**:
 The product family of a **Network** — residential or datacenter; mobile endpoints are grouped under residential.
+_Avoid_: category (when unqualified), type
 
 **Network Availability**:
 Whether the account's subscription grants access to a **Network**; without access, requests through it are rejected as unauthenticated.
