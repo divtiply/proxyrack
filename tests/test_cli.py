@@ -584,11 +584,23 @@ def test_sessions_list_table(monkeypatch, httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
     result = runner.invoke(app, ["sessions", "list", "--network", "unmetered"])
     assert result.exit_code == 0
-    assert "88.175.18.203" in result.output
-    assert "sess-main" not in result.output
+    assert "sess-main" in result.output
     assert "Briare" not in result.output
     assert "Free SAS" not in result.output
     assert "autoReplace=city" not in result.output
+
+
+def test_sessions_list_narrow_shows_session_names(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    named = dict(SAMPLE_SESSIONS[0], id="10000-grillR2", port=10000)
+    unnamed = dict(SAMPLE_SESSIONS[0], id="10001", port=10001)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=[named, unnamed])
+    result = runner.invoke(
+        app, ["sessions", "list", "--network", "unmetered"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    assert "grillR2" in result.output
+    assert "10000-grillR2" not in result.output
 
 
 def test_sessions_list_wide_columns(monkeypatch, httpx2_mock):

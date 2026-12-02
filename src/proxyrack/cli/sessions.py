@@ -23,9 +23,16 @@ def _format_params(params: dict) -> str | None:
     return " ".join(f"{key}={value}" for key, value in params.items())
 
 
+def _session_label(session: StickySession) -> str | None:
+    if session.id is None:
+        return None
+    # The API reports ids as "{port}-{name}", or the bare port for unnamed sessions.
+    return session.id.removeprefix(f"{session.port}-")
+
+
 def _table_columns(wide: bool) -> list[tuple[str, Callable[[Any], Any]]]:
     columns: list[tuple[str, Callable[[Any], Any]]] = [
-        ("Session", lambda s: s.id),
+        ("Session", lambda s: _session_label(s)),
         ("Port", lambda s: s.port),
         ("Expires", lambda s: s.expire_time),
         ("Params", lambda s: _format_params(s.request_params)),
@@ -37,7 +44,7 @@ def _table_columns(wide: bool) -> list[tuple[str, Callable[[Any], Any]]]:
         ("Online", lambda s: s.proxy.online if s.proxy else None),
     ]
     if not wide:
-        narrow = {"Session", "Params", "Proxy ID", "City", "ISP"}
+        narrow = {"Params", "Proxy ID", "City", "ISP"}
         columns = [column for column in columns if column[0] not in narrow]
     return columns
 
