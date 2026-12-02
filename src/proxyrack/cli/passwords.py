@@ -6,12 +6,9 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
-    parse_api_list,
-    parse_api_model,
 )
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.errors import ProxyrackError
-from proxyrack.models import TemporaryPassword, TemporaryPasswordCreated
 
 app = typer.Typer(help="Temporary passwords (Proxy-Control API)", no_args_is_help=True)
 
@@ -23,11 +20,10 @@ def list_cmd(
 ) -> None:
     """List temporary passwords."""
     with make_proxy_control_client(network) as client:
-        raw = client.list_temp_passwords()
+        passwords = client.list_temp_passwords()
     if json_output:
-        print_json(raw)
+        print_json(passwords)
         return
-    passwords = parse_api_list(TemporaryPassword, raw)
     print_table(
         "Temporary passwords",
         [
@@ -58,11 +54,10 @@ def create_cmd(
     if (ttl is None) == (at is None):
         raise ProxyrackError("specify exactly one of --ttl <seconds> or --at <unix-timestamp>")
     with make_proxy_control_client(network) as client:
-        raw = client.create_temp_password(label, ttl_seconds=ttl, expire_at=at)
+        created = client.create_temp_password(label, ttl_seconds=ttl, expire_at=at)
     if json_output:
-        print_json(raw)
+        print_json(created)
         return
-    created = parse_api_model(TemporaryPasswordCreated, raw)
     console.print(f"label:    {created.label}")
     console.print(f"password: [bold]{created.password}[/bold]")
     if created.expiration:

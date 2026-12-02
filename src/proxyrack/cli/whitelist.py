@@ -6,11 +6,8 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
-    parse_api_list,
-    parse_api_model,
 )
 from proxyrack.cli.output import console, print_json, print_table
-from proxyrack.models import WhitelistedIp
 
 app = typer.Typer(help="Manage the dynamic IP whitelist (Proxy-Control API)", no_args_is_help=True)
 
@@ -22,11 +19,10 @@ def list_cmd(
 ) -> None:
     """List whitelisted IP addresses."""
     with make_proxy_control_client(network) as client:
-        raw = client.list_ip_whitelist()
+        entries = client.list_ip_whitelist()
     if json_output:
-        print_json(raw)
+        print_json(entries)
         return
-    entries = parse_api_list(WhitelistedIp, raw)
     print_table(
         "Whitelisted IPs",
         [
@@ -62,11 +58,10 @@ def add_cmd(
 ) -> None:
     """Whitelist an IP address (default: your current IP)."""
     with make_proxy_control_client(network) as client:
-        raw = client.add_ip_whitelist(ip=ip, label=label, expire_time=expire_time)
+        added = client.add_ip_whitelist(ip=ip, label=label, expire_time=expire_time)
     if json_output:
-        print_json(raw)
+        print_json(added)
         return
-    added = parse_api_model(WhitelistedIp, raw)
     console.print(f"[green]Whitelisted {added.ip or ip}[/green] (id {added.id})")
     if added.expiration:
         console.print(f"expires: {added.expiration.time}")

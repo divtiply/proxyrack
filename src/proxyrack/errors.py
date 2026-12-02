@@ -1,6 +1,10 @@
 class ProxyrackError(Exception):
     """Base error for the Proxyrack wrapper and CLI."""
 
+    def __init__(self, message: str, *, raw: object = None):
+        super().__init__(message)
+        self.raw = raw
+
 
 # Proxyrack-specific API response codes (help.proxyrack.com, "API Response Codes")
 _CODE_HINTS = {

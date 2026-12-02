@@ -9,8 +9,16 @@ from urllib.parse import quote
 
 import httpx2
 
-from proxyrack.base import BaseClient
+from proxyrack.base import BaseClient, validated, validated_list, validated_shape
 from proxyrack.errors import ProxyrackError
+from proxyrack.models import (
+    AccountStats,
+    ActiveConnection,
+    StickySession,
+    TemporaryPassword,
+    TemporaryPasswordCreated,
+    WhitelistedIp,
+)
 
 API_BASE = "http://api.proxyrack.net"
 
@@ -55,11 +63,14 @@ class ProxyControlClient(BaseClient):
         proxy = build_proxy_url(self._username, self._password, self._host, self._port)
         return httpx2.Client(proxy=proxy)
 
-    def list_sessions(self) -> Any:
-        return self._request("GET", f"{API_BASE}/v1-beta/sessions")
+    def list_sessions(self) -> list[StickySession]:
+        return validated_list(self._request("GET", f"{API_BASE}/v1-beta/sessions"), StickySession)
 
-    def session_info(self, session: str) -> Any:
-        return self._request("GET", f"{API_BASE}/v1-beta/sessions/{quote(session, safe='')}")
+    def session_info(self, session: str) -> StickySession:
+        return validated(
+            self._request("GET", f"{API_BASE}/v1-beta/sessions/{quote(session, safe='')}"),
+            StickySession,
+        )
 
     def release(self) -> Any:
         return self._request("GET", f"{API_BASE}/release")
@@ -67,8 +78,10 @@ class ProxyControlClient(BaseClient):
     def release_all(self) -> Any:
         return self._request("GET", f"{API_BASE}/release_all")
 
-    def list_active_connections(self) -> Any:
-        return self._request("GET", f"{API_BASE}/v1-beta/active-conns")
+    def list_active_connections(self) -> list[ActiveConnection]:
+        return validated_list(
+            self._request("GET", f"{API_BASE}/v1-beta/active-conns"), ActiveConnection
+        )
 
     def concurrent(self) -> int:
         value = self._request("GET", f"{API_BASE}/concurrent")
@@ -77,20 +90,31 @@ class ProxyControlClient(BaseClient):
         except ValueError:
             raise ProxyrackError(f"unexpected /concurrent response: {value!r}") from None
 
-    def list_countries(self, include_count: bool = False) -> Any:
-        return self._request("GET", _geo_url("/countries", include_count))
+    def list_countries(self, include_count: bool = False) -> list[Any] | dict[str, Any]:
+        return self._geo_list(
+            self._request("GET", _geo_url("/countries", include_count)), include_count
+        )
 
-    def list_country_cities(self, country: str, include_count: bool = False) -> Any:
-        return self._request(
+    def list_country_cities(
+        self, country: str, include_count: bool = False
+    ) -> list[Any] | dict[str, Any]:
+        reply = self._request(
             "GET",
             _geo_url(f"/countries/{quote(country, safe='')}/cities", include_count),
         )
+        return self._geo_list(reply, include_count)
 
-    def list_country_isps(self, country: str, include_count: bool = False) -> Any:
-        return self._request(
+    def list_country_isps(
+        self, country: str, include_count: bool = False
+    ) -> list[Any] | dict[str, Any]:
+        reply = self._request(
             "GET",
             _geo_url(f"/countries/{quote(country, safe='')}/isps", include_count),
         )
+        return self._geo_list(reply, include_count)
+
+    def _geo_list(self, raw: object, include_count: bool) -> list[Any] | dict[str, Any]:
+        return validated_shape(raw, dict if include_count else list)
 
     def country_ip_count(self, country: str) -> int:
         value = self._request("GET", f"{API_BASE}/countries/{quote(country, safe='')}/count")
@@ -99,19 +123,25 @@ class ProxyControlClient(BaseClient):
         except ValueError:
             raise ProxyrackError(f"unexpected /count response: {value!r}") from None
 
-    def stats(self) -> Any:
-        return self._request("GET", f"{API_BASE}/stats")
+    def stats(self) -> AccountStats:
+        return validated(self._request("GET", f"{API_BASE}/stats"), AccountStats)
 
-    def list_ip_whitelist(self) -> Any:
-        return self._request("GET", f"{API_BASE}/v1-beta/ip-whitelist")
+    def list_ip_whitelist(self) -> list[WhitelistedIp]:
+        return validated_list(
+            self._request("GET", f"{API_BASE}/v1-beta/ip-whitelist"), WhitelistedIp
+        )
 
-    def add_ip_whitelist(self, *, ip: str | None, label: str | None, expire_time: str) -> Any:
+    def add_ip_whitelist(
+        self, *, ip: str | None, label: str | None, expire_time: str
+    ) -> WhitelistedIp:
         body: dict[str, str] = {"expireTime": expire_time}
         if ip is not None:
             body["ip"] = ip
         if label is not None:
             body["label"] = label
-        return self._request("POST", f"{API_BASE}/v1-beta/ip-whitelist", json=body)
+        return validated(
+            self._request("POST", f"{API_BASE}/v1-beta/ip-whitelist", json=body), WhitelistedIp
+        )
 
     def delete_ip_whitelist(self, entry_id: str) -> Any:
         return self._request(
@@ -120,15 +150,20 @@ class ProxyControlClient(BaseClient):
 
     def create_temp_password(
         self, label: str, *, ttl_seconds: int | None = None, expire_at: int | None = None
-    ) -> Any:
+    ) -> TemporaryPasswordCreated:
         value = ttl_seconds if ttl_seconds is not None else expire_at
         if value is None:
             raise ProxyrackError("either ttl_seconds or expire_at is required")
-        return self._request(
-            "POST",
-            f"{API_BASE}/v1-beta/passwords",
-            json={"label": label, "expireTime": str(value)},
+        return validated(
+            self._request(
+                "POST",
+                f"{API_BASE}/v1-beta/passwords",
+                json={"label": label, "expireTime": str(value)},
+            ),
+            TemporaryPasswordCreated,
         )
 
-    def list_temp_passwords(self) -> Any:
-        return self._request("GET", f"{API_BASE}/v1-beta/passwords")
+    def list_temp_passwords(self) -> list[TemporaryPassword]:
+        return validated_list(
+            self._request("GET", f"{API_BASE}/v1-beta/passwords"), TemporaryPassword
+        )

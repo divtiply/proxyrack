@@ -1,10 +1,58 @@
 import json
 
+import pytest
+
 from proxyrack.account import AccountClient
+from proxyrack.errors import ProxyrackError
+
+SUB_USER = {"username": "bob", "email": "b@b.c", "firstName": "Bob"}
 
 
 def make_client() -> AccountClient:
     return AccountClient("account-user", "key-123")
+
+
+def test_list_sub_users_unwraps_data_envelope(httpx2_mock):
+    httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(
+        json={"status": "ok", "data": {"sub_users": [SUB_USER]}}
+    )
+    with make_client() as client:
+        users = client.list_sub_users()
+    assert [user.username for user in users] == ["bob"]
+
+
+def test_list_sub_users_unwraps_flat_envelope(httpx2_mock):
+    httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(
+        json={"sub_users": [SUB_USER]}
+    )
+    with make_client() as client:
+        users = client.list_sub_users()
+    assert [user.username for user in users] == ["bob"]
+
+
+def test_list_sub_users_rejects_garbage_item_and_carries_raw(httpx2_mock):
+    payload = {"status": "ok", "data": {"sub_users": ["junk"]}}
+    httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(json=payload)
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.list_sub_users()
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == payload
+
+
+def test_create_sub_user_returns_model(httpx2_mock):
+    httpx2_mock.post("https://app.proxyrack.com/api/u/sub-users").respond(
+        json={"username": "newbie"}
+    )
+    with make_client() as client:
+        user = client.create_sub_user(email="a@b.c", first_name="A", last_name="B", password="pw")
+    assert user.username == "newbie"
+
+
+def test_create_sub_user_returns_none_for_non_dict_reply(httpx2_mock):
+    httpx2_mock.post("https://app.proxyrack.com/api/u/sub-users").respond(text="OK")
+    with make_client() as client:
+        user = client.create_sub_user(email="a@b.c", first_name="A", last_name="B", password="pw")
+    assert user is None
 
 
 def test_auth_headers_sent(httpx2_mock):

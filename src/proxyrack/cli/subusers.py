@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated
 
 import typer
 
@@ -8,19 +8,10 @@ from proxyrack.cli._options import (
 )
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.errors import ProxyrackError
-from proxyrack.models import SubUser
 
 app = typer.Typer(help="Manage sub-users (Account API)", no_args_is_help=True)
 access_app = typer.Typer(help="Manage shared access for a sub-user", no_args_is_help=True)
 app.add_typer(access_app, name="access")
-
-
-def _extract_users(raw: Any) -> list:
-    if isinstance(raw, dict):
-        data = raw.get("data")
-        users = data.get("sub_users") if isinstance(data, dict) else raw.get("sub_users")
-        return list(users or [])
-    return list(raw or [])
 
 
 @app.command("list")
@@ -29,11 +20,10 @@ def list_cmd(
 ) -> None:
     """List sub-users."""
     with make_account_client() as client:
-        raw = client.list_sub_users()
+        users = client.list_sub_users()
     if json_output:
-        print_json(raw)
+        print_json(users)
         return
-    users = [SubUser.model_validate(item) for item in _extract_users(raw)]
     print_table(
         "Sub-users",
         [
@@ -56,13 +46,12 @@ def create_cmd(
 ) -> None:
     """Create a sub-user."""
     with make_account_client() as client:
-        raw = client.create_sub_user(
+        user = client.create_sub_user(
             email=email, first_name=first_name, last_name=last_name, password=password
         )
     if json_output:
-        print_json(raw)
+        print_json(user)
         return
-    user = SubUser.model_validate(raw) if isinstance(raw, dict) else None
     if user and user.username:
         console.print(f"[green]Created sub-user {user.username}.[/green]")
     else:

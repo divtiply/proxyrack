@@ -36,7 +36,7 @@ from proxyrack.cli import (
     whitelist as whitelist_commands,
 )
 from proxyrack.cli._context import set_profile_name, set_verbose
-from proxyrack.cli.output import err_console
+from proxyrack.cli.output import err_console, print_json
 from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(
@@ -90,4 +90,6 @@ def main() -> None:
         app()
     except ProxyrackError as error:
         err_console.print(f"[red]error:[/red] {error}")
+        if error.raw is not None:
+            print_json(error.raw)
         raise SystemExit(1) from None

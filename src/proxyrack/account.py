@@ -4,9 +4,19 @@ from typing import Any
 
 import httpx2
 
-from proxyrack.base import BaseClient
+from proxyrack.base import BaseClient, unexpected_reply, validated, validated_list
+from proxyrack.errors import ProxyrackError
+from proxyrack.models import SubUser
 
 ACCOUNT_BASE = "https://app.proxyrack.com"
+
+
+def _unwrap_sub_users(raw: Any) -> list:
+    if isinstance(raw, dict):
+        data = raw.get("data")
+        users = data.get("sub_users") if isinstance(data, dict) else raw.get("sub_users")
+        return list(users or [])
+    return list(raw or [])
 
 
 class AccountClient(BaseClient):
@@ -35,11 +45,18 @@ class AccountClient(BaseClient):
     def _url(self, path: str) -> str:
         return f"{self._base_url}{path}"
 
-    def list_sub_users(self) -> Any:
-        return self._request("GET", self._url("/api/u/sub-users"))
+    def list_sub_users(self) -> list[SubUser]:
+        raw = self._request("GET", self._url("/api/u/sub-users"))
+        try:
+            return validated_list(_unwrap_sub_users(raw), SubUser)
+        except ProxyrackError:
+            # The promise is the raw response: carry the envelope, not the unwrapped list.
+            raise unexpected_reply(raw) from None
 
-    def create_sub_user(self, *, email: str, first_name: str, last_name: str, password: str) -> Any:
-        return self._request(
+    def create_sub_user(
+        self, *, email: str, first_name: str, last_name: str, password: str
+    ) -> SubUser | None:
+        raw = self._request(
             "POST",
             self._url("/api/u/sub-users"),
             json={
@@ -49,6 +66,9 @@ class AccountClient(BaseClient):
                 "password": password,
             },
         )
+        if not isinstance(raw, dict):
+            return None
+        return validated(raw, SubUser)
 
     def update_sub_user(
         self,

@@ -1,9 +1,11 @@
 import json
+import sys
 
+import pytest
 from typer.testing import CliRunner
 
 from proxyrack.cli._options import make_proxy_control_client
-from proxyrack.cli.main import app
+from proxyrack.cli.main import app, main
 from proxyrack.config import load_settings
 
 runner = CliRunner()
@@ -506,12 +508,24 @@ def test_sessions_list_unexpected_shape_fails_cleanly(monkeypatch, httpx2_mock):
     assert "unexpected API reply" in str(result.exception)
 
 
-def test_sessions_show_name_unexpected_items_fail_cleanly(monkeypatch, httpx2_mock):
+def test_sessions_show_name_garbage_items_fail_cleanly(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=["junk"])
     result = runner.invoke(app, ["sessions", "show", "nope", "--network", "unmetered"])
     assert result.exit_code == 1
-    assert "no session named" in str(result.exception)
+    assert "unexpected API reply" in str(result.exception)
+
+
+def test_main_prints_raw_payload_on_unexpected_reply(monkeypatch, httpx2_mock, capsys):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=["junk"])
+    monkeypatch.setattr(sys, "argv", ["proxyrack", "sessions", "list", "--network", "unmetered"])
+    with pytest.raises(SystemExit) as exc_info:
+        main()
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert "unexpected API reply" in captured.err
+    assert '"junk"' in captured.out
 
 
 SAMPLE_WHITELIST = [
@@ -562,17 +576,17 @@ def test_whitelist_add_defaults_to_current_ip(monkeypatch, httpx2_mock):
     assert "Whitelisted" in result.output
 
 
-def test_whitelist_add_plain_text_reply_with_json(monkeypatch, httpx2_mock):
+def test_whitelist_add_plain_text_reply_fails_with_payload(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.post("http://api.proxyrack.net/v1-beta/ip-whitelist").respond(text="OK")
     result = runner.invoke(
         app, ["whitelist", "add", "--expire-time", "60", "--network", "unmetered", "--json"]
     )
-    assert result.exit_code == 0
-    assert "OK" in result.output
+    assert result.exit_code == 1
+    assert "unexpected API reply" in str(result.exception)
 
 
-def test_passwords_create_plain_text_reply_with_json(monkeypatch, httpx2_mock):
+def test_passwords_create_plain_text_reply_fails_with_payload(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.post("http://api.proxyrack.net/v1-beta/passwords").respond(text="OK")
     result = runner.invoke(
@@ -589,8 +603,8 @@ def test_passwords_create_plain_text_reply_with_json(monkeypatch, httpx2_mock):
             "--json",
         ],
     )
-    assert result.exit_code == 0
-    assert "OK" in result.output
+    assert result.exit_code == 1
+    assert "unexpected API reply" in str(result.exception)
 
 
 def test_whitelist_add_requires_expire_time(monkeypatch):

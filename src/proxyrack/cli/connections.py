@@ -4,10 +4,8 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
-    parse_api_list,
 )
 from proxyrack.cli.output import print_json, print_table
-from proxyrack.models import ActiveConnection
 
 app = typer.Typer(help="Active connections (Proxy-Control API)", no_args_is_help=True)
 
@@ -19,11 +17,10 @@ def list_cmd(
 ) -> None:
     """List active proxy connections."""
     with make_proxy_control_client(network) as client:
-        raw = client.list_active_connections()
+        connections = client.list_active_connections()
     if json_output:
-        print_json(raw)
+        print_json(connections)
         return
-    connections = parse_api_list(ActiveConnection, raw)
     print_table(
         "Active connections",
         [

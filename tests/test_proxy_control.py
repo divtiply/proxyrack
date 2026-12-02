@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from proxyrack.errors import ApiError
+from proxyrack.errors import ApiError, ProxyrackError
 from proxyrack.proxy_control import ProxyControlClient, build_proxy_url
 
 SAMPLE_SESSIONS = [
@@ -44,11 +44,30 @@ def test_build_proxy_url_quotes_special_characters():
     assert url == "http://user%3Bcountry%3Dus:p%40ss@host.example:1000"
 
 
-def test_list_sessions_returns_raw_json(httpx2_mock):
+def test_list_sessions_returns_models(httpx2_mock):
     httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=SAMPLE_SESSIONS)
     with make_client() as client:
-        raw = client.list_sessions()
-    assert raw == SAMPLE_SESSIONS
+        sessions = client.list_sessions()
+    assert [session.id for session in sessions] == ["10000", "10001"]
+    assert sessions[1].proxy.country == "FR"
+
+
+def test_list_sessions_rejects_non_list_reply_and_carries_raw(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(
+        json={"message": "tunnel hiccup"}
+    )
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.list_sessions()
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == {"message": "tunnel hiccup"}
+
+
+def test_list_sessions_rejects_garbage_item(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=["junk"])
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.list_sessions()
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == ["junk"]
 
 
 def test_list_ip_whitelist(httpx2_mock):
@@ -62,8 +81,9 @@ def test_add_ip_whitelist_sends_json_body(httpx2_mock):
         json={"id": "abc", "ip": "1.2.3.4"}
     )
     with make_client() as client:
-        raw = client.add_ip_whitelist(ip="1.2.3.4", label="x", expire_time="86400")
-    assert raw == {"id": "abc", "ip": "1.2.3.4"}
+        added = client.add_ip_whitelist(ip="1.2.3.4", label="x", expire_time="86400")
+    assert added.id == "abc"
+    assert added.ip == "1.2.3.4"
     body = json.loads(route.calls.last.request.content)
     assert body == {"ip": "1.2.3.4", "label": "x", "expireTime": "86400"}
 
@@ -90,8 +110,17 @@ def test_session_info_fetches_by_identifier(httpx2_mock):
         json=SAMPLE_SESSIONS[1]
     )
     with make_client() as client:
-        raw = client.session_info("sess-main")
-    assert raw == SAMPLE_SESSIONS[1]
+        session = client.session_info("sess-main")
+    assert session.id == "10001"
+    assert session.proxy.ip == "88.175.18.203"
+
+
+def test_session_info_rejects_non_dict_reply(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions/sess-main").respond(json=[])
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.session_info("sess-main")
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == []
 
 
 def test_release_sends_get(httpx2_mock):
@@ -160,8 +189,8 @@ def test_create_temp_password_sends_string_expire_time(httpx2_mock):
         }
     )
     with make_client() as client:
-        raw = client.create_temp_password("temp password", ttl_seconds=300)
-    assert raw["password"] == "temp-b65c8f"
+        created = client.create_temp_password("temp password", ttl_seconds=300)
+    assert created.password == "temp-b65c8f"
     body = json.loads(route.calls.last.request.read())
     assert body == {"label": "temp password", "expireTime": "300"}
 
@@ -171,8 +200,8 @@ def test_list_temp_passwords(httpx2_mock):
         json=[{"id": "ekgDFh1Ig", "label": "password1"}]
     )
     with make_client() as client:
-        raw = client.list_temp_passwords()
-    assert raw[0]["id"] == "ekgDFh1Ig"
+        passwords = client.list_temp_passwords()
+    assert passwords[0].id == "ekgDFh1Ig"
 
 
 def test_active_connections(httpx2_mock):
@@ -186,8 +215,8 @@ def test_active_connections(httpx2_mock):
         ]
     )
     with make_client() as client:
-        raw = client.list_active_connections()
-    assert raw[0]["destAddr"] == "api.proxyrack.net:80"
+        connections = client.list_active_connections()
+    assert connections[0].dest_addr == "api.proxyrack.net:80"
 
 
 def test_stats(httpx2_mock):
@@ -195,8 +224,16 @@ def test_stats(httpx2_mock):
         json={"release": {"count": 0, "limit": 70}}
     )
     with make_client() as client:
-        raw = client.stats()
-    assert raw["release"]["limit"] == 70
+        stats = client.stats()
+    assert stats.release.limit == 70
+
+
+def test_stats_rejects_non_dict_reply(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/stats").respond(json=[1, 2])
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.stats()
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == [1, 2]
 
 
 def test_list_countries(httpx2_mock):
@@ -256,3 +293,21 @@ def test_country_ip_count(httpx2_mock):
     with make_client() as client:
         value = client.country_ip_count("US")
     assert value == 13889
+
+
+def test_geo_list_rejects_non_list_reply(httpx2_mock):
+    httpx2_mock.get("http://api.proxyrack.net/countries/US/cities").respond(
+        json={"error": "bad gateway"}
+    )
+    with make_client() as client, pytest.raises(ProxyrackError) as exc_info:
+        client.list_country_cities("US")
+    assert "unexpected API reply" in str(exc_info.value)
+    assert exc_info.value.raw == {"error": "bad gateway"}
+
+
+def test_geo_counts_reject_non_dict_reply(httpx2_mock):
+    httpx2_mock.get(
+        "http://api.proxyrack.net/v1-beta/countries/US/cities?includeCount=true"
+    ).respond(json=["Dallas", "Chicago"])
+    with make_client() as client, pytest.raises(ProxyrackError):
+        client.list_country_cities("US", include_count=True)

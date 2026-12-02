@@ -6,7 +6,6 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
-    parse_api_shape,
 )
 from proxyrack.cli.output import print_json, print_raw, print_table
 
@@ -34,11 +33,11 @@ def _print_counts(items) -> None:
     )
 
 
-def _print_geo(raw, counts: bool) -> None:
+def _print_geo(reply, counts: bool) -> None:
     if counts:
-        _print_counts(parse_api_shape(raw, dict))
+        _print_counts(reply)
     else:
-        _print_string_list(parse_api_shape(raw, list))
+        _print_string_list(reply)
 
 
 @app.command("countries")

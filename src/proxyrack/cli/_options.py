@@ -1,9 +1,8 @@
-"""Shared Typer option annotations, client factories and reply parsing."""
+"""Shared Typer option annotations and client factories."""
 
-from typing import Annotated, Any
+from typing import Annotated
 
 import typer
-from pydantic import BaseModel, ValidationError
 
 from proxyrack.account import AccountClient
 from proxyrack.cli._context import get_profile_name, is_verbose
@@ -15,7 +14,6 @@ from proxyrack.config import (
     resolve_network,
     resolve_profile,
 )
-from proxyrack.errors import ProxyrackError
 from proxyrack.proxy_control import ProxyControlClient
 
 NetworkOption = Annotated[
@@ -23,30 +21,6 @@ NetworkOption = Annotated[
     typer.Option("--network", help="Proxy network key (see `proxyrack networks list`)"),
 ]
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
-
-
-def _unexpected_reply() -> ProxyrackError:
-    return ProxyrackError("unexpected API reply; run with --json to see the raw response")
-
-
-def parse_api_model(model: type[BaseModel], raw: object) -> Any:
-    """Validate an API reply, or fail cleanly instead of a pydantic traceback."""
-    try:
-        return model.model_validate(raw)
-    except ValidationError:
-        raise _unexpected_reply() from None
-
-
-def parse_api_shape(raw: object, shape: type) -> Any:
-    """Require a list or dict reply shape, or fail cleanly instead of a traceback."""
-    if not isinstance(raw, shape):
-        raise _unexpected_reply()
-    return raw
-
-
-def parse_api_list(model: type[BaseModel], raw: object) -> list[Any]:
-    """Validate a list reply item by item, or fail cleanly instead of a traceback."""
-    return [parse_api_model(model, item) for item in parse_api_shape(raw, list)]
 
 
 def current_profile(settings: Settings) -> Profile | None:

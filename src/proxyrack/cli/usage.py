@@ -129,11 +129,10 @@ def stats_cmd(
     select it with --port and --session.
     """
     with make_proxy_control_client(network, port=port, session=session) as client:
-        raw = client.stats()
+        stats = client.stats()
     if json_output:
-        print_json(raw)
+        print_json(stats)
         return
-    stats = AccountStats.model_validate(raw)
     if stats.release is None:
         print_raw("no recognizable stats in response; try --json for the full payload")
         return

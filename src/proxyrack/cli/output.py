@@ -2,6 +2,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from pydantic import BaseModel
 from rich.console import Console
 from rich.table import Table
 
@@ -9,8 +10,16 @@ console = Console()
 err_console = Console(stderr=True)
 
 
+def _jsonable(data: Any) -> Any:
+    if isinstance(data, BaseModel):
+        return data.model_dump(by_alias=True, mode="json")
+    if isinstance(data, list):
+        return [_jsonable(item) for item in data]
+    return data
+
+
 def print_json(data: Any) -> None:
-    console.print_json(json.dumps(data, default=str))
+    console.print_json(json.dumps(_jsonable(data), default=str))
 
 
 def print_raw(value: Any) -> None:

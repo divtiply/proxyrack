@@ -7,8 +7,6 @@ from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
-    parse_api_list,
-    parse_api_shape,
 )
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.errors import ProxyrackError
@@ -62,11 +60,10 @@ def list_cmd(
 ) -> None:
     """List active sticky sessions."""
     with make_proxy_control_client(network) as client:
-        raw = client.list_sessions()
+        sessions = client.list_sessions()
     if json_output:
-        print_json(raw)
+        print_json(sessions)
         return
-    sessions = parse_api_list(StickySession, raw)
     print_table("Active sticky sessions", _table_columns(wide), sessions)
 
 
@@ -79,34 +76,29 @@ def show_cmd(
     """Show one sticky session by port number or session name."""
     if session.isdigit():
         with make_proxy_control_client(network) as client:
-            raw = client.session_info(session)
+            info = client.session_info(session)
         if json_output:
-            print_json(raw)
+            print_json(info)
             return
-        info = StickySession.model_validate(raw)
         print_table("Sticky session", _table_columns(wide=True), [info])
         return
     # The lookup endpoint only accepts port numbers; resolve names via the list.
     with make_proxy_control_client(network) as client:
-        sessions = parse_api_shape(client.list_sessions(), list)
+        sessions = client.list_sessions()
     matches = [
-        item
-        for item in sessions
-        if isinstance(item, dict)
-        and (item.get("id") == session or str(item.get("id")).endswith(f"-{session}"))
+        item for item in sessions if item.id == session or (item.id or "").endswith(f"-{session}")
     ]
     if not matches:
         raise ProxyrackError(
             f"no session named {session!r}; named sessions are listed as <port>-<name> ids"
         )
     if len(matches) > 1:
-        ids = ", ".join(str(item.get("id")) for item in matches)
+        ids = ", ".join(str(item.id) for item in matches)
         raise ProxyrackError(f"session name {session!r} is ambiguous: {ids}")
-    raw = matches[0]
+    info = matches[0]
     if json_output:
-        print_json(raw)
+        print_json(info)
         return
-    info = StickySession.model_validate(raw)
     print_table("Sticky session", _table_columns(wide=True), [info])
 
 
