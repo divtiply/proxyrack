@@ -20,10 +20,7 @@ app = typer.Typer(help="Manage saved credential profiles", no_args_is_help=True)
 def _prompt_default_network() -> str | None:
     known = ", ".join(sorted(NETWORKS))
     while True:
-        try:
-            entered = typer.prompt(f"Default network ({known}; Enter to skip)", default="")
-        except typer.Abort:
-            return None  # non-interactive stdin: skip instead of crashing
+        entered = typer.prompt(f"Default network ({known}; Enter to skip)", default="")
         if not entered:
             return None
         if entered in NETWORKS:

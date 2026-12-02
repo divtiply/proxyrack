@@ -129,6 +129,7 @@ def test_profile_add_with_flags():
     result = runner.invoke(
         app,
         ["profile", "add", "main", "--username", "user", "--api-key", "secret123"],
+        input="\n",
     )
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network is None
@@ -150,6 +151,12 @@ def test_profile_add_interactive_network_prompt():
     result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\nnope\nmobile\n")
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network == "mobile"
+
+
+def test_profile_add_cancelled_at_network_prompt_saves_nothing():
+    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n")
+    assert result.exit_code != 0
+    assert load_settings().profiles == {}
 
 
 def test_profile_add_rejects_bad_name():
@@ -178,13 +185,15 @@ def test_profile_add_rejects_unknown_network():
 
 
 def test_profile_add_overwrite_needs_confirmation():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
     result = runner.invoke(
         app, ["profile", "add", "main", "--username", "b", "--api-key", "k2"], input="n\n"
     )
     assert result.exit_code != 0
     result = runner.invoke(
-        app, ["profile", "add", "main", "--username", "b", "--api-key", "k2", "--force"]
+        app,
+        ["profile", "add", "main", "--username", "b", "--api-key", "k2", "--force"],
+        input="\n",
     )
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
@@ -215,8 +224,8 @@ def test_profile_add_overwrite_keeps_stored_values():
 
 
 def test_profile_use_sets_default():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
-    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"])
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
+    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"], input="\n")
     result = runner.invoke(app, ["profile", "use", "work"])
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
@@ -230,8 +239,8 @@ def test_profile_use_unknown_fails():
 
 
 def test_profile_remove_default_forbidden():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
-    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"])
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
+    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"], input="\n")
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["profile", "remove", "main", "--yes"])
     assert result.exit_code == 1
@@ -241,7 +250,7 @@ def test_profile_remove_default_forbidden():
 
 
 def test_profile_remove_needs_confirmation():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"])
+    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
     result = runner.invoke(app, ["profile", "remove", "main"], input="n\n")
     assert result.exit_code != 0
 
@@ -346,6 +355,7 @@ def test_config_show_includes_current_profile():
     runner.invoke(
         app,
         ["profile", "add", "main", "--username", "user", "--api-key", "supersecret123"],
+        input="\n",
     )
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["config", "show"])
@@ -494,6 +504,14 @@ def test_sessions_list_unexpected_shape_fails_cleanly(monkeypatch, httpx2_mock):
     result = runner.invoke(app, ["sessions", "list", "--network", "unmetered"])
     assert result.exit_code == 1
     assert "unexpected API reply" in str(result.exception)
+
+
+def test_sessions_show_name_unexpected_items_fail_cleanly(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/sessions").respond(json=["junk"])
+    result = runner.invoke(app, ["sessions", "show", "nope", "--network", "unmetered"])
+    assert result.exit_code == 1
+    assert "no session named" in str(result.exception)
 
 
 SAMPLE_WHITELIST = [
