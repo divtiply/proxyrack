@@ -1,7 +1,7 @@
 class ProxyrackError(Exception):
     """Base error for the Proxyrack wrapper and CLI."""
 
-    def __init__(self, message: str, *, raw: object = None):
+    def __init__(self, message: str, *, raw: object | None = None):
         super().__init__(message)
         self.raw = raw
 

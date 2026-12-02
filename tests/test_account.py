@@ -39,6 +39,13 @@ def test_list_sub_users_rejects_garbage_item_and_carries_raw(httpx2_mock):
     assert exc_info.value.raw == payload
 
 
+def test_list_sub_users_passes_bare_list_through(httpx2_mock):
+    httpx2_mock.get("https://app.proxyrack.com/api/u/sub-users").respond(json=[SUB_USER])
+    with make_client() as client:
+        users = client.list_sub_users()
+    assert [user.username for user in users] == ["bob"]
+
+
 def test_create_sub_user_returns_model(httpx2_mock):
     httpx2_mock.post("https://app.proxyrack.com/api/u/sub-users").respond(
         json={"username": "newbie"}
