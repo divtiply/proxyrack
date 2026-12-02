@@ -1,6 +1,7 @@
 from typing import Annotated
 
 import typer
+from pydantic import ValidationError
 
 from proxyrack.cli._options import (
     JsonOption,
@@ -8,6 +9,7 @@ from proxyrack.cli._options import (
     make_proxy_control_client,
 )
 from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.errors import ProxyrackError
 from proxyrack.models import WhitelistedIp
 
 app = typer.Typer(help="Manage the dynamic IP whitelist (Proxy-Control API)", no_args_is_help=True)
@@ -61,10 +63,15 @@ def add_cmd(
     """Whitelist an IP address (default: your current IP)."""
     with make_proxy_control_client(network) as client:
         raw = client.add_ip_whitelist(ip=ip, label=label, expire_time=expire_time)
-    added = WhitelistedIp.model_validate(raw)
     if json_output:
         print_json(raw)
         return
+    try:
+        added = WhitelistedIp.model_validate(raw)
+    except ValidationError:
+        raise ProxyrackError(
+            "unexpected API reply; run with --json to see the raw response"
+        ) from None
     console.print(f"[green]Whitelisted {added.ip or ip}[/green] (id {added.id})")
     if added.expiration:
         console.print(f"expires: {added.expiration.time}")

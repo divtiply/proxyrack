@@ -1,6 +1,7 @@
 from typing import Annotated
 
 import typer
+from pydantic import ValidationError
 
 from proxyrack.cli._options import (
     JsonOption,
@@ -57,10 +58,15 @@ def create_cmd(
         raise ProxyrackError("specify exactly one of --ttl <seconds> or --at <unix-timestamp>")
     with make_proxy_control_client(network) as client:
         raw = client.create_temp_password(label, ttl_seconds=ttl, expire_at=at)
-    created = TemporaryPasswordCreated.model_validate(raw)
     if json_output:
         print_json(raw)
         return
+    try:
+        created = TemporaryPasswordCreated.model_validate(raw)
+    except ValidationError:
+        raise ProxyrackError(
+            "unexpected API reply; run with --json to see the raw response"
+        ) from None
     console.print(f"label:    {created.label}")
     console.print(f"password: [bold]{created.password}[/bold]")
     if created.expiration:
