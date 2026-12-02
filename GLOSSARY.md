@@ -47,8 +47,9 @@ _Avoid_: fallback, rotation (the scheduled replacement)
 **Session Name**:
 A user-chosen identifier for one of several sessions sharing a **Sticky Port**; each name holds its own proxy binding on that port, whatever the **Network**. The **Proxy-Control API** lists it under the composite session `id` `{port}-{name}`, falling back to the bare port number when no name was given; a session only exists once real traffic flows through it — control requests alone create none.
 
-**Release**:
+**Session Release**:
 Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour per account.
+_Avoid_: release (when unqualified)
 
 **Proxy ID**:
 An identifier of one specific proxy (a known exit) in the pool, reported by usage stats and session details; a connection can be pinned to it via the `proxyId` request parameter or an **Exit IP**.
@@ -118,3 +119,9 @@ _Avoid_: subscription (when sharing capacity)
 **Speed Limit**:
 The plan's bandwidth speed cap, derived from its size: ports or threads × 2 Mbit/s; Premium Residential plans have no speed cap. Shown in the dashboard, not reported by the **Proxy-Control API**.
 _Avoid_: bandwidth (the byte volume, not the rate)
+
+### Package releases
+
+**Package Release**:
+A versioned snapshot of this project: one `vX.Y.Z` tag together with the distributions built from it and published to PyPI. Distinct from **Session Release**.
+_Avoid_: release (when referring to sticky sessions), version (when referring to the tag)

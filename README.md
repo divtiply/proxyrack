@@ -176,6 +176,12 @@ uv run cz bump     # bump version (pyproject + uv.lock + package __version__, gi
 
 PR commit messages are linted in CI (`commit-lint` job). Before the first release, tag the current version so `cz bump` has a base: `git tag v0.1.0`. Run `cz bump` with `--yes` in scripts and agent shells: without a TTY it stops at its prompts (e.g. "Is this the first tag created?" until the first release tag exists).
 
+### Releases
+
+A **Package Release** is triggered by pushing a `v*` tag (create it with `cz bump`). The `publish` workflow runs the same checks as CI, verifies the tag matches the package version, builds distributions and publishes them to PyPI via [trusted publishing](https://docs.pypi.org/trusted-publishers/) (OIDC through the `pypi` environment — no `PYPI_TOKEN` secret), then creates a GitHub Release with the CHANGELOG section for that version.
+
+One-time setup (repository owner): create the `pypi` GitHub environment restricted to `v*` tags, and register the trusted publisher on pypi.org — owner `divtiply`, repository `proxyrack`, workflow `publish.yaml`, environment `pypi`.
+
 ## License
 
 MIT
