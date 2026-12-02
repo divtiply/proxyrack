@@ -39,13 +39,18 @@ def current_profile(settings: Settings) -> Profile | None:
     return resolve_profile(get_profile_name(), settings)
 
 
-def make_proxy_control_client(network: str | None, port: int | None = None) -> ProxyControlClient:
+def make_proxy_control_client(
+    network: str | None, port: int | None = None, session: str | None = None
+) -> ProxyControlClient:
     settings = load_settings()
     profile = current_profile(settings)
     host, base_port = resolve_network(network, profile)
     resolved_username, resolved_api_key = resolve_credentials(profile)
+    username = resolved_username
+    if session is not None:
+        username = f"{username};session={session}"
     return ProxyControlClient(
-        resolved_username,
+        username,
         resolved_api_key,
         host,
         port if port is not None else base_port,

@@ -75,7 +75,9 @@ proxyrack sessions release --network unmetered --port 10001
 proxyrack sessions release --network unmetered --all
 proxyrack connections list --network premium
 proxyrack usage threads
-proxyrack usage stats    # Request params / Exit IP reflect the session the request goes through
+proxyrack usage stats                          # Request params / Exit IP reflect the proxy serving this request
+proxyrack usage stats --port 10001             # send the stats request through a specific sticky port
+proxyrack usage stats --port 10000 --session mgr   # inspect a named session's own binding on that port
 proxyrack geo countries
 proxyrack geo cities US
 proxyrack geo count US

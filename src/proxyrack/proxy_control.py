@@ -43,6 +43,14 @@ class ProxyControlClient(BaseClient):
         self._port = port
         super().__init__(timeout=timeout, verbose=verbose)
 
+    @property
+    def username(self) -> str:
+        return self._username
+
+    @property
+    def port(self) -> int:
+        return self._port
+
     def _build_client(self) -> httpx2.Client:
         proxy = build_proxy_url(self._username, self._password, self._host, self._port)
         return httpx2.Client(proxy=proxy)

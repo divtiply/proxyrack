@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime
+from typing import Annotated
 
 import typer
 
@@ -105,15 +106,29 @@ def threads_cmd(
 
 @app.command("stats")
 def stats_cmd(
+    port: Annotated[
+        int | None,
+        typer.Option(
+            "--port",
+            help="Sticky port the request is sent through (Exit IP and params describe it)",
+        ),
+    ] = None,
+    session: Annotated[
+        str | None,
+        typer.Option(
+            "--session",
+            help="Named session on the sticky port (gets its own proxy binding)",
+        ),
+    ] = None,
     network: NetworkOption = None,
     json_output: JsonOption = False,
 ) -> None:
     """Show account usage stats.
 
-    Request params and Exit IP describe the sticky session or port this
-    request goes through.
+    Exit IP and request params describe the proxy serving this request;
+    select it with --port and --session.
     """
-    with make_proxy_control_client(network) as client:
+    with make_proxy_control_client(network, port=port, session=session) as client:
         raw = client.stats()
     if json_output:
         print_json(raw)
@@ -123,6 +138,9 @@ def stats_cmd(
         print_raw("no recognizable stats in response; try --json for the full payload")
         return
     rows = _stats_rows(stats)
+    rows.insert(0, ("Port", str(client.port)))
+    if session is not None:
+        rows.insert(1, ("Session", session))
     print_table(
         "Account stats",
         [("Key", lambda row: row[0]), ("Value", lambda row: row[1])],
