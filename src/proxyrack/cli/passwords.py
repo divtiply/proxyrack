@@ -1,12 +1,12 @@
 from typing import Annotated
 
 import typer
-from pydantic import ValidationError
 
 from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
     make_proxy_control_client,
+    parse_api_model,
 )
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.errors import ProxyrackError
@@ -61,12 +61,7 @@ def create_cmd(
     if json_output:
         print_json(raw)
         return
-    try:
-        created = TemporaryPasswordCreated.model_validate(raw)
-    except ValidationError:
-        raise ProxyrackError(
-            "unexpected API reply; run with --json to see the raw response"
-        ) from None
+    created = parse_api_model(TemporaryPasswordCreated, raw)
     console.print(f"label:    {created.label}")
     console.print(f"password: [bold]{created.password}[/bold]")
     if created.expiration:

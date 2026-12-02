@@ -510,6 +510,27 @@ def test_whitelist_add_plain_text_reply_with_json(monkeypatch, httpx2_mock):
     assert "OK" in result.output
 
 
+def test_passwords_create_plain_text_reply_with_json(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.post("http://api.proxyrack.net/v1-beta/passwords").respond(text="OK")
+    result = runner.invoke(
+        app,
+        [
+            "passwords",
+            "create",
+            "--label",
+            "tmp",
+            "--ttl",
+            "60",
+            "--network",
+            "unmetered",
+            "--json",
+        ],
+    )
+    assert result.exit_code == 0
+    assert "OK" in result.output
+
+
 def test_whitelist_add_requires_expire_time(monkeypatch):
     set_credentials(monkeypatch)
     result = runner.invoke(app, ["whitelist", "add", "--ip", "1.2.3.4", "--network", "unmetered"])

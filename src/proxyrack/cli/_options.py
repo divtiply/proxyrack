@@ -1,8 +1,9 @@
-"""Shared Typer option annotations and client factories."""
+"""Shared Typer option annotations, client factories and reply parsing."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+from pydantic import BaseModel, ValidationError
 
 from proxyrack.account import AccountClient
 from proxyrack.cli._context import get_profile_name, is_verbose
@@ -14,6 +15,7 @@ from proxyrack.config import (
     resolve_network,
     resolve_profile,
 )
+from proxyrack.errors import ProxyrackError
 from proxyrack.proxy_control import ProxyControlClient
 
 NetworkOption = Annotated[
@@ -21,6 +23,16 @@ NetworkOption = Annotated[
     typer.Option("--network", help="Proxy network key (see `proxyrack networks list`)"),
 ]
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
+
+
+def parse_api_model(model: type[BaseModel], raw: object) -> Any:
+    """Validate an API reply, or fail cleanly instead of a pydantic traceback."""
+    try:
+        return model.model_validate(raw)
+    except ValidationError:
+        raise ProxyrackError(
+            "unexpected API reply; run with --json to see the raw response"
+        ) from None
 
 
 def current_profile(settings: Settings) -> Profile | None:
