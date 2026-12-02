@@ -10,6 +10,12 @@ Single context for a Python API wrapper and CLI client for the Proxyrack proxy s
 A proxy product endpoint (host plus default port) such as `unmetered.residential.proxyrack.net:10000`, selected by subscription type.
 _Avoid_: product, plan, endpoint (when unqualified)
 
+**Category**:
+The product family of a **Network** — residential or datacenter; mobile endpoints are grouped under residential.
+
+**Network Availability**:
+Whether the account's subscription grants access to a **Network**; without access, requests through it are rejected as unauthenticated.
+
 **Port**:
 A numbered access point on a **Network**, carrying its own proxy IP at any moment; multiple threads through the same port share that IP. Its behavior is random, sticky, or static.
 
@@ -64,12 +70,6 @@ _Avoid_: firewall, blacklist
 **Geo-Targeting**:
 Restricting proxy exits to a chosen **Country Code**, City, or ISP via request parameters; multiple values are comma-separated in one parameter, and a leading minus excludes a value. Geo matching runs against a selectable geolocation database (`geoDb`) — Maxmind by default, or ipinfo — since databases disagree on which IP belongs to which location. The proxy pool's available geo values are queryable through the **Proxy-Control API**.
 _Avoid_: region, locale
-
-**Category**:
-The product family of a **Network** — residential or datacenter; mobile endpoints are grouped under residential.
-
-**Network Availability**:
-Whether the account's subscription grants access to a **Network**; without access, requests through it are rejected as unauthenticated.
 
 **Country Code**:
 The two-letter country abbreviation (for example `US`) used by the **Geo-Targeting** endpoints and parameters.
