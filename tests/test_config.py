@@ -154,7 +154,7 @@ def test_save_settings_failed_write_keeps_old_file(tmp_path, monkeypatch):
     save_settings(make_settings(), path)
     original = path.read_bytes()
 
-    def broken_dump(handle, data):
+    def broken_dump(data, handle):
         raise OSError("disk full")
 
     monkeypatch.setattr("proxyrack.config.tomli_w.dump", broken_dump)

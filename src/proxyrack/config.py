@@ -8,6 +8,7 @@ The selected profile is itself resolved from: --profile flag -> PROXYRACK_PROFIL
 import os
 import re
 import tomllib
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -96,16 +97,17 @@ def save_settings(settings: Settings, path: Path | None = None) -> Path:
             }
             for name, profile in settings.profiles.items()
         }
-    # The file holds API keys: replace it atomically so a crash mid-write
-    # cannot leave a torn file, and keep it readable by the owner only.
+    # The file holds API keys: create the temp sibling owner-only, then swap
+    # it in atomically so a crash mid-write cannot leave a torn file.
     tmp = file.with_name(f"{file.name}.{os.getpid()}.tmp")
     try:
-        with tmp.open("wb") as handle:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as handle:
             tomli_w.dump(data, handle)
-        os.chmod(tmp, 0o600)
         os.replace(tmp, file)
     finally:
-        tmp.unlink(missing_ok=True)
+        with suppress(OSError):
+            tmp.unlink()
     return file
 
 
