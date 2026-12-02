@@ -10,9 +10,7 @@ from proxyrack.cli._options import (
 from proxyrack.cli.output import console, print_json, print_table
 from proxyrack.models import WhitelistedIp
 
-app = typer.Typer(
-    help="Manage the dynamic IP whitelist (Proxy-Control API)", no_args_is_help=True
-)
+app = typer.Typer(help="Manage the dynamic IP whitelist (Proxy-Control API)", no_args_is_help=True)
 
 
 @app.command("list")

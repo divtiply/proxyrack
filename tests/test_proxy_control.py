@@ -79,9 +79,7 @@ def test_add_ip_whitelist_omits_absent_fields(httpx2_mock):
 
 
 def test_delete_ip_whitelist(httpx2_mock):
-    route = httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/abc").respond(
-        text=""
-    )
+    route = httpx2_mock.delete("http://api.proxyrack.net/v1-beta/ip-whitelist/abc").respond(text="")
     with make_client() as client:
         assert client.delete_ip_whitelist("abc") == ""
     assert route.calls.last.request.method == "DELETE"
@@ -245,9 +243,9 @@ def test_list_country_cities_with_count(httpx2_mock):
 
 
 def test_list_country_isps_with_count(httpx2_mock):
-    httpx2_mock.get(
-        "http://api.proxyrack.net/v1-beta/countries/US/isps?includeCount=true"
-    ).respond(json={"NTT America": {"proxyCount": 162}})
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/countries/US/isps?includeCount=true").respond(
+        json={"NTT America": {"proxyCount": 162}}
+    )
     with make_client() as client:
         raw = client.list_country_isps("US", include_count=True)
     assert raw == {"NTT America": {"proxyCount": 162}}
