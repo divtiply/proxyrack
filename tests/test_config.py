@@ -30,6 +30,20 @@ def test_load_missing_settings_returns_defaults(tmp_path):
     assert load_settings(tmp_path / "absent.toml") == Settings()
 
 
+def test_load_malformed_toml_raises_clean_error(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("timeout = [unclosed", encoding="utf-8")
+    with pytest.raises(ProxyrackError, match="malformed config file"):
+        load_settings(path)
+
+
+def test_load_non_numeric_timeout_raises_clean_error(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('timeout = "abc"', encoding="utf-8")
+    with pytest.raises(ProxyrackError, match="malformed config file"):
+        load_settings(path)
+
+
 def test_save_and_load_roundtrip(tmp_path):
     path = Path(tmp_path) / "nested" / "config.toml"
     save_settings(make_settings(), path)

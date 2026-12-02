@@ -59,23 +59,26 @@ def load_settings(path: Path | None = None) -> Settings:
     file = path or config_path()
     if not file.exists():
         return Settings()
-    with file.open("rb") as handle:
-        data = tomllib.load(handle)
-    profiles: dict[str, Profile] = {}
-    for name, table in data.get("profiles", {}).items():
-        if not isinstance(table, dict):
-            continue
-        profiles[str(name)] = Profile(
-            name=str(name),
-            username=_optional_str(table.get("username")),
-            api_key=_optional_str(table.get("api_key")),
-            default_network=_optional_str(table.get("default_network")),
+    try:
+        with file.open("rb") as handle:
+            data = tomllib.load(handle)
+        profiles: dict[str, Profile] = {}
+        for name, table in data.get("profiles", {}).items():
+            if not isinstance(table, dict):
+                continue
+            profiles[str(name)] = Profile(
+                name=str(name),
+                username=_optional_str(table.get("username")),
+                api_key=_optional_str(table.get("api_key")),
+                default_network=_optional_str(table.get("default_network")),
+            )
+        return Settings(
+            default_profile=_optional_str(data.get("default_profile")),
+            timeout=float(data.get("timeout", 30.0)),
+            profiles=profiles,
         )
-    return Settings(
-        default_profile=_optional_str(data.get("default_profile")),
-        timeout=float(data.get("timeout", 30.0)),
-        profiles=profiles,
-    )
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ProxyrackError(f"malformed config file {file}: {exc}") from None
 
 
 def save_settings(settings: Settings, path: Path | None = None) -> Path:
