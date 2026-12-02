@@ -92,7 +92,8 @@ def show_cmd(
     matches = [
         item
         for item in sessions
-        if item.get("id") == session or str(item.get("id")).endswith(f"-{session}")
+        if isinstance(item, dict)
+        and (item.get("id") == session or str(item.get("id")).endswith(f"-{session}"))
     ]
     if not matches:
         raise ProxyrackError(

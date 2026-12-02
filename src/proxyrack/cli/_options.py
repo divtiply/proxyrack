@@ -37,18 +37,16 @@ def parse_api_model(model: type[BaseModel], raw: object) -> Any:
         raise _unexpected_reply() from None
 
 
-def parse_api_list(model: type[BaseModel], raw: object) -> list[Any]:
-    """Validate a list reply item by item, or fail cleanly instead of a traceback."""
-    if not isinstance(raw, list):
-        raise _unexpected_reply()
-    return [parse_api_model(model, item) for item in raw]
-
-
 def parse_api_shape(raw: object, shape: type) -> Any:
     """Require a list or dict reply shape, or fail cleanly instead of a traceback."""
     if not isinstance(raw, shape):
         raise _unexpected_reply()
     return raw
+
+
+def parse_api_list(model: type[BaseModel], raw: object) -> list[Any]:
+    """Validate a list reply item by item, or fail cleanly instead of a traceback."""
+    return [parse_api_model(model, item) for item in parse_api_shape(raw, list)]
 
 
 def current_profile(settings: Settings) -> Profile | None:
