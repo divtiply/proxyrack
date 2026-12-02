@@ -14,6 +14,13 @@ from proxyrack.errors import ProxyrackError
 app = typer.Typer(help="Manage global CLI settings", no_args_is_help=True)
 
 
+def _unknown_setting(key: str) -> ProxyrackError:
+    return ProxyrackError(
+        f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
+        "Credentials live in profiles: `proxyrack profile add NAME`."
+    )
+
+
 @app.command("set")
 def set_cmd(
     key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}"),
@@ -22,10 +29,7 @@ def set_cmd(
     """Set a global setting (e.g. timeout)."""
     field = SETTING_KEYS.get(key)
     if field is None:
-        raise ProxyrackError(
-            f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
-            "Credentials live in profiles: `proxyrack profile add NAME`."
-        )
+        raise _unknown_setting(key)
     try:
         parsed = float(value)
     except ValueError:
@@ -43,10 +47,7 @@ def get_cmd(key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}")
     """Get a global setting."""
     field = SETTING_KEYS.get(key)
     if field is None:
-        raise ProxyrackError(
-            f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
-            "Credentials live in profiles: `proxyrack profile add NAME`."
-        )
+        raise _unknown_setting(key)
     settings = load_settings()
     print_raw(str(getattr(settings, field)))
 
@@ -81,9 +82,7 @@ def path_cmd() -> None:
 
 
 def _display(row: tuple[str, object]) -> str:
-    key, value = row
+    _, value = row
     if value is None:
         return "(not set)"
-    if key == "profile.api-key":
-        return str(value)
     return str(value)

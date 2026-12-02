@@ -3,18 +3,14 @@ from typing import Annotated, Any
 
 import typer
 
-from proxyrack.cli._context import is_verbose
 from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
-    current_profile,
     make_proxy_control_client,
 )
 from proxyrack.cli.output import console, print_json, print_table
-from proxyrack.config import load_settings, resolve_credentials, resolve_network
 from proxyrack.errors import ProxyrackError
 from proxyrack.models import StickySession
-from proxyrack.proxy_control import ProxyControlClient
 
 app = typer.Typer(
     help="Inspect and release sticky sessions (Proxy-Control API)", no_args_is_help=True
@@ -97,18 +93,7 @@ def release_cmd(
     """Release one sticky session by port, or all of them."""
     if (port is None) == (not release_all):
         raise ProxyrackError("specify exactly one of --port <N> or --all")
-    settings = load_settings()
-    profile = current_profile(settings)
-    host, base_port = resolve_network(network, profile)
-    resolved_username, resolved_api_key = resolve_credentials(profile)
-    with ProxyControlClient(
-        resolved_username,
-        resolved_api_key,
-        host,
-        port if port is not None else base_port,
-        timeout=settings.timeout,
-        verbose=is_verbose(),
-    ) as client:
+    with make_proxy_control_client(network, port=port) as client:
         raw = client.release_all() if release_all else client.release()
     if json_output:
         print_json(raw)

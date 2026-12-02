@@ -20,10 +20,6 @@ NetworkOption = Annotated[
     str | None,
     typer.Option("--network", help="Proxy network key (see `proxyrack networks list`)"),
 ]
-ProxyOption = Annotated[
-    str | None,
-    typer.Option("--proxy", help="Proxy endpoint override, host:port"),
-]
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
 
 
@@ -31,16 +27,16 @@ def current_profile(settings: Settings) -> Profile | None:
     return resolve_profile(get_profile_name(), settings)
 
 
-def make_proxy_control_client(network: str | None) -> ProxyControlClient:
+def make_proxy_control_client(network: str | None, port: int | None = None) -> ProxyControlClient:
     settings = load_settings()
     profile = current_profile(settings)
-    host, port = resolve_network(network, profile)
+    host, base_port = resolve_network(network, profile)
     resolved_username, resolved_api_key = resolve_credentials(profile)
     return ProxyControlClient(
         resolved_username,
         resolved_api_key,
         host,
-        port,
+        port if port is not None else base_port,
         timeout=settings.timeout,
         verbose=is_verbose(),
     )

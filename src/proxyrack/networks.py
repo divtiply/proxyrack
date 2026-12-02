@@ -44,11 +44,3 @@ NETWORKS: dict[str, Network] = {
 def sorted_networks() -> list[Network]:
     rank = {category: index for index, category in enumerate(CATEGORY_ORDER)}
     return sorted(NETWORKS.values(), key=lambda network: (rank[network.category], network.key))
-
-
-def get_network(key: str) -> Network:
-    network = NETWORKS.get(key)
-    if network is None:
-        known = ", ".join(sorted(NETWORKS))
-        raise KeyError(f"unknown network {key!r}; known networks: {known}")
-    return network

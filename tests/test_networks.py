@@ -1,6 +1,4 @@
-import pytest
-
-from proxyrack.networks import NETWORKS, get_network
+from proxyrack.networks import NETWORKS
 
 
 def test_registry_has_documented_networks():
@@ -18,8 +16,3 @@ def test_registry_has_documented_networks():
 def test_mobile_uses_port_10000():
     assert NETWORKS["mobile"].port == 10000
     assert NETWORKS["unmetered"].port == 10000
-
-
-def test_get_network_unknown_key_raises():
-    with pytest.raises(KeyError):
-        get_network("nope")
