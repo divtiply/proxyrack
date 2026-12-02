@@ -67,16 +67,19 @@ def root(
     set_profile_name(profile)
 
 
-app.add_typer(networks_commands.app, name="networks")
-app.add_typer(config_commands.app, name="config")
-app.add_typer(profile_commands.app, name="profile")
+# Proxy-Control API
 app.add_typer(sessions_commands.app, name="sessions")
 app.add_typer(connections_commands.app, name="connections")
 app.add_typer(geo_commands.app, name="geo")
 app.add_typer(usage_commands.app, name="usage")
 app.add_typer(passwords_commands.app, name="passwords")
-app.add_typer(subusers_commands.app, name="sub-users")
 app.add_typer(whitelist_commands.app, name="whitelist")
+# Account API
+app.add_typer(subusers_commands.app, name="sub-users")
+# Local registry and setup
+app.add_typer(networks_commands.app, name="networks")
+app.add_typer(profile_commands.app, name="profile")
+app.add_typer(config_commands.app, name="config")
 app.command(name="proxy-url", help="Compose a ready-to-use proxy URL (local only)")(
     proxy_url.proxy_url
 )
