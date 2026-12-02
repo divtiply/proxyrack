@@ -20,4 +20,4 @@ Probing the live Proxyrack API from an agent session: credential-safety rules an
 
 ### Checks
 
-Before pushing, run the CI mirror: `uv run prek run --group ci --all-files` — the same hooks `.github/workflows/checks.yaml` runs. Git hooks (prek) run ruff and file checks on commit, `ty` + `pytest` on push, commitizen on commit messages; install them once with `uv run prek install`.
+One command mirrors CI: `uv run prek run --group ci --all-files`. Git hooks and the full check policy: see `docs/agents/checks.md`.

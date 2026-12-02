@@ -1,4 +1,5 @@
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/commitizen-tools/commitizen
@@ -11,21 +12,17 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-json
-        stages: [pre-commit]
         groups: [ci]
       - id: check-yaml
+        # --unsafe: GitHub Actions templates (${{ }}) are not valid YAML otherwise
         args: [--unsafe]
-        stages: [pre-commit]
         groups: [ci]
       - id: check-toml
-        stages: [pre-commit]
         groups: [ci]
       - id: end-of-file-fixer
-        stages: [pre-commit]
         groups: [ci]
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
-        stages: [pre-commit]
         groups: [ci]
 
   - repo: local
@@ -35,14 +32,12 @@ repos:
         entry: uv run ruff check .
         language: system
         pass_filenames: false
-        stages: [pre-commit]
         groups: [ci]
       - id: ruff-format
         name: ruff format
         entry: uv run ruff format --check .
         language: system
         pass_filenames: false
-        stages: [pre-commit]
         groups: [ci]
       - id: ty
         name: ty check
