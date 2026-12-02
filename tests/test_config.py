@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -146,3 +147,24 @@ def test_resolve_network_without_any_selection_raises():
 def test_resolve_network_unknown_key_raises():
     with pytest.raises(ProxyrackError, match="unknown network"):
         resolve_network("nope", None)
+
+
+def test_save_settings_failed_write_keeps_old_file(tmp_path, monkeypatch):
+    path = tmp_path / "config.toml"
+    save_settings(make_settings(), path)
+    original = path.read_bytes()
+
+    def broken_dump(handle, data):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("proxyrack.config.tomli_w.dump", broken_dump)
+    with pytest.raises(OSError):
+        save_settings(make_settings(), path)
+    assert path.read_bytes() == original
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_save_settings_file_is_owner_only(tmp_path):
+    path = save_settings(make_settings(), tmp_path / "config.toml")
+    assert path.stat().st_mode & 0o077 == 0

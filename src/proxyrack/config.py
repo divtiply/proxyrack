@@ -96,8 +96,16 @@ def save_settings(settings: Settings, path: Path | None = None) -> Path:
             }
             for name, profile in settings.profiles.items()
         }
-    with file.open("wb") as handle:
-        tomli_w.dump(data, handle)
+    # The file holds API keys: replace it atomically so a crash mid-write
+    # cannot leave a torn file, and keep it readable by the owner only.
+    tmp = file.with_name(f"{file.name}.{os.getpid()}.tmp")
+    try:
+        with tmp.open("wb") as handle:
+            tomli_w.dump(data, handle)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, file)
+    finally:
+        tmp.unlink(missing_ok=True)
     return file
 
 
