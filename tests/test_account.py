@@ -52,6 +52,7 @@ def test_create_sub_user_returns_model(httpx2_mock):
     )
     with make_client() as client:
         user = client.create_sub_user(email="a@b.c", first_name="A", last_name="B", password="pw")
+    assert user is not None
     assert user.username == "newbie"
 
 

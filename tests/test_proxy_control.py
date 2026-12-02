@@ -49,6 +49,7 @@ def test_list_sessions_returns_models(httpx2_mock):
     with make_client() as client:
         sessions = client.list_sessions()
     assert [session.id for session in sessions] == ["10000", "10001"]
+    assert sessions[1].proxy is not None
     assert sessions[1].proxy.country == "FR"
 
 
@@ -112,6 +113,7 @@ def test_session_info_fetches_by_identifier(httpx2_mock):
     with make_client() as client:
         session = client.session_info("sess-main")
     assert session.id == "10001"
+    assert session.proxy is not None
     assert session.proxy.ip == "88.175.18.203"
 
 
@@ -225,6 +227,7 @@ def test_stats(httpx2_mock):
     )
     with make_client() as client:
         stats = client.stats()
+    assert stats.release is not None
     assert stats.release.limit == 70
 
 
