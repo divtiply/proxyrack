@@ -903,6 +903,7 @@ SAMPLE_STATS = {
         "ip": "88.175.18.203",
         "isp": "Free SAS",
         "online": True,
+        "proxyId": "PR2XUV7DVH",
     },
     "release": {"count": 12, "limit": 2500},
     "requestParams": {"country": "fr"},
@@ -936,6 +937,10 @@ def test_usage_stats_extended_table(monkeypatch, httpx2_mock):
         "Free SAS",
         "Linux",
         "online",
+        "Proxy ID",
+        "PR2XUV7DVH",
+        "Expires at",
+        "Expires in (seconds)",
         '"country": "fr"',
     ):
         assert expected in result.output

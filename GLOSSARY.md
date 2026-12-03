@@ -31,14 +31,14 @@ A **Port** whose proxy IP stays fixed instead of rotating — IP persistence wit
 
 **Rotation**:
 The scheduled replacement of a **Sticky Port**'s proxy IP; the interval is configurable (default 10 minutes, 3-minute minimum, no maximum). Private IPs rotate too — exclusive does not mean static; a **Sticky Session** pins one IP for its lifetime instead.
-_Avoid_: IP cycling, auto-replace (a different mechanism)
+_Avoid_: IP cycling, auto-replace (a different mechanism), `interval` in usage stats (it counts down the **Sticky Session**'s remaining lifetime)
 
 **Dedicated IP**:
 A proxy IP exclusively assigned to one of the account's **Ports**, not shared with other users; unmetered and private residential ports provide dedicated IPs.
 _Avoid_: private IP, static IP
 
 **Sticky Session**:
-A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL (up to 300 minutes) and request parameters (geo-targeting, timeout, auto-replace).
+A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL (up to 300 minutes) and request parameters (geo-targeting, timeout, auto-replace). The **Proxy-Control API** reports the expiry moment twice: as `expireTime` in session details, and as `interval` in usage stats — a unix timestamp with a seconds countdown to the same moment.
 
 **Auto-Replace**:
 A **Sticky Port** setting that decides what happens when its assigned proxy goes offline: replace with a proxy from the same country (loose), the same city (strict), any available proxy (any), or leave it offline (none).
@@ -52,7 +52,7 @@ Ending a **Sticky Session** early, freeing the **Port**; rate-limited per hour p
 _Avoid_: release (when unqualified)
 
 **Proxy ID**:
-An identifier of one specific proxy (a known exit) in the pool, reported by usage stats and session details; a connection can be pinned to it via the `proxyId` request parameter or an **Exit IP**.
+An identifier of one specific proxy (a known exit) in the pool, reported by session details as `proxy.id` and by usage stats as `ipinfo.proxyId` — the same value under different keys; a connection can be pinned to it via the `proxyId` request parameter or an **Exit IP**.
 _Avoid_: proxy hash, node ID
 
 **Exit IP**:

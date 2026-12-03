@@ -46,10 +46,11 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
         if stats.release.limit is not None:
             rows.append(("Releases limit", str(stats.release.limit)))
     if stats.interval is not None:
-        rows.append(("Stats interval (seconds)", str(stats.interval.seconds)))
-        reset = _format_timestamp(stats.interval.timestamp)
-        if reset:
-            rows.append(("Interval timestamp", reset))
+        expires_at = _format_timestamp(stats.interval.timestamp)
+        if expires_at:
+            rows.append(("Expires at", expires_at))
+        if stats.interval.seconds is not None:
+            rows.append(("Expires in (seconds)", str(stats.interval.seconds)))
     if stats.sticky_port_limit is not None:
         rows.append(("Sticky port limit", str(stats.sticky_port_limit)))
     if stats.dedicated_port_limit is not None:
@@ -85,6 +86,8 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
         if info.online is not None:
             bits.append("online" if info.online else "offline")
         rows.append(("Exit IP", "; ".join(bits)))
+    if info and info.proxy_id:
+        rows.append(("Proxy ID", info.proxy_id))
     if stats.request_params:
         rows.append(("Request params", json.dumps(stats.request_params, sort_keys=True)))
     return rows

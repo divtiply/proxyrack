@@ -89,6 +89,7 @@ class StatsFingerprint(_ApiModel):
 
 class StatsIpInfo(_ApiModel):
     ip: str | None = None
+    proxy_id: str | None = Field(default=None, alias="proxyId")
     country: str | None = None
     city: str | None = None
     isp: str | None = None
