@@ -38,7 +38,7 @@ A proxy IP exclusively assigned to one of the account's **Ports**, not shared wi
 _Avoid_: private IP, static IP
 
 **Sticky Session**:
-A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL (up to 300 minutes) and request parameters (geo-targeting, timeout, auto-replace). The **Proxy-Control API** reports the expiry moment twice: as `expireTime` in session details, and as `interval` in usage stats — a unix timestamp with a seconds countdown to the same moment.
+A time-limited binding between a **Sticky Port** and one proxy IP, with configurable TTL (up to 300 minutes) and request parameters (geo-targeting, timeout, auto-replace). The **Proxy-Control API** reports the expiry moment twice: as `expireTime` in session details, and as `interval` in usage stats, where `timestamp` is the same moment in unix time and `seconds` is the number of seconds still remaining before it.
 
 **Auto-Replace**:
 A **Sticky Port** setting that decides what happens when its assigned proxy goes offline: replace with a proxy from the same country (loose), the same city (strict), any available proxy (any), or leave it offline (none).
