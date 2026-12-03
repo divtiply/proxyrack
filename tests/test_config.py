@@ -5,6 +5,7 @@ import pytest
 
 from proxyrack.config import (
     Profile,
+    ProfileStore,
     Settings,
     load_settings,
     resolve_credentials,
@@ -177,3 +178,114 @@ def test_save_settings_tightens_reused_temp_file(tmp_path):
     tmp.write_bytes(b"stale")
     result = save_settings(make_settings(), path)
     assert result.stat().st_mode & 0o077 == 0
+
+
+def seeded_store(tmp_path) -> ProfileStore:
+    path = tmp_path / "config.toml"
+    save_settings(make_settings(), path)
+    return ProfileStore(path)
+
+
+def test_store_add_creates_profile_but_needs_save(tmp_path):
+    path = tmp_path / "config.toml"
+    store = ProfileStore(path)
+    profile = store.add("main", username="user", api_key="key", default_network="mobile")
+    assert profile == Profile(name="main", username="user", api_key="key", default_network="mobile")
+    assert load_settings(path).profiles == {}
+    store.save()
+    assert load_settings(path).profiles["main"].username == "user"
+
+
+def test_store_add_fresh_profile_accepts_omitted_fields(tmp_path):
+    store = ProfileStore(tmp_path / "config.toml")
+    profile = store.add("main")
+    assert profile.username is None
+    assert profile.api_key is None
+    assert profile.default_network is None
+
+
+def test_store_add_rejects_invalid_name(tmp_path):
+    store = ProfileStore(tmp_path / "config.toml")
+    with pytest.raises(ProxyrackError, match="invalid profile name"):
+        store.add("bad name", username="u", api_key="k")
+
+
+def test_store_add_rejects_unknown_network(tmp_path):
+    store = ProfileStore(tmp_path / "config.toml")
+    with pytest.raises(ProxyrackError, match="unknown network"):
+        store.add("main", username="u", api_key="k", default_network="bogus")
+
+
+def test_store_add_existing_profile_requires_overwrite(tmp_path):
+    path = tmp_path / "config.toml"
+    store = ProfileStore(path)
+    store.add("main", username="a", api_key="k1")
+    store.save()
+    with pytest.raises(ProxyrackError, match="already exists"):
+        ProfileStore(path).add("main", username="b", api_key="k2")
+
+
+def test_store_add_overwrite_keeps_omitted_fields(tmp_path):
+    path = tmp_path / "config.toml"
+    store = ProfileStore(path)
+    store.add("main", username="a", api_key="k1", default_network="mobile")
+    store.add("main", username="b", api_key="k2", overwrite=True)
+    store.save()
+    profile = load_settings(path).profiles["main"]
+    assert profile.username == "b"
+    assert profile.api_key == "k2"
+    assert profile.default_network == "mobile"
+
+
+def test_store_use_sets_default(tmp_path):
+    store = seeded_store(tmp_path)
+    store.use("work")
+    assert store.settings.default_profile == "work"
+    store.save()
+    assert load_settings(store.path).default_profile == "work"
+
+
+def test_store_use_unknown_raises_canonical_message(tmp_path):
+    store = seeded_store(tmp_path)
+    with pytest.raises(ProxyrackError, match=r"unknown profile 'nope'; known profiles: main, work"):
+        store.use("nope")
+
+
+def test_store_use_unknown_when_empty_says_none_configured(tmp_path):
+    store = ProfileStore(tmp_path / "config.toml")
+    with pytest.raises(ProxyrackError, match=r"known profiles: \(none configured\)"):
+        store.use("nope")
+
+
+def test_store_remove_deletes_non_default_profile(tmp_path):
+    store = seeded_store(tmp_path)
+    store.remove("work")
+    assert "work" not in store.settings.profiles
+    store.save()
+    assert "work" not in load_settings(store.path).profiles
+
+
+def test_store_remove_unknown_raises(tmp_path):
+    store = seeded_store(tmp_path)
+    with pytest.raises(ProxyrackError, match="unknown profile"):
+        store.remove("nope")
+
+
+def test_store_remove_default_profile_forbidden(tmp_path):
+    store = seeded_store(tmp_path)
+    with pytest.raises(ProxyrackError, match="is the default profile"):
+        store.remove("main")
+
+
+def test_store_set_timeout(tmp_path):
+    store = seeded_store(tmp_path)
+    store.set("timeout", 15.0)
+    assert store.settings.timeout == 15.0
+    store.save()
+    assert load_settings(store.path).timeout == 15.0
+
+
+def test_store_set_rejects_unknown_key(tmp_path):
+    store = seeded_store(tmp_path)
+    with pytest.raises(ProxyrackError, match="unknown setting"):
+        store.set("bogus", 15.0)

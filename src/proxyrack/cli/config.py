@@ -3,53 +3,44 @@ import typer
 from proxyrack.cli._context import get_profile_name
 from proxyrack.cli.output import mask_secret, print_raw, print_table
 from proxyrack.config import (
-    SETTING_KEYS,
+    ProfileStore,
     config_path,
     load_settings,
     resolve_profile,
-    save_settings,
+    unknown_setting_error,
 )
 from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(help="Manage global CLI settings", no_args_is_help=True)
 
 
-def _unknown_setting(key: str) -> ProxyrackError:
-    return ProxyrackError(
-        f"unknown setting {key!r}; valid keys: {', '.join(SETTING_KEYS)}. "
-        "Credentials live in profiles: `proxyrack profile add NAME`."
-    )
-
-
 @app.command("set")
 def set_cmd(
-    key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}"),
+    key: str = typer.Argument(help="One of: timeout"),
     value: str = typer.Argument(help="Value to store"),
 ) -> None:
     """Set a global setting (e.g. timeout)."""
-    field = SETTING_KEYS.get(key)
-    if field is None:
-        raise _unknown_setting(key)
+    if key != "timeout":
+        raise unknown_setting_error(key)
     try:
         parsed = float(value)
     except ValueError:
         raise ProxyrackError(f"invalid timeout {value!r}; expected seconds") from None
     if parsed <= 0:
         raise ProxyrackError("timeout must be positive")
-    settings = load_settings()
-    setattr(settings, field, parsed)
-    path = save_settings(settings)
+    store = ProfileStore()
+    store.set(key, parsed)
+    path = store.save()
     print_raw(f"saved {key} to {path}")
 
 
 @app.command("get")
-def get_cmd(key: str = typer.Argument(help=f"One of: {', '.join(SETTING_KEYS)}")) -> None:
+def get_cmd(key: str = typer.Argument(help="One of: timeout")) -> None:
     """Get a global setting."""
-    field = SETTING_KEYS.get(key)
-    if field is None:
-        raise _unknown_setting(key)
+    if key != "timeout":
+        raise unknown_setting_error(key)
     settings = load_settings()
-    print_raw(str(getattr(settings, field)))
+    print_raw(str(settings.timeout))
 
 
 @app.command("show")
