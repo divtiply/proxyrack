@@ -5,10 +5,9 @@ import typer
 from proxyrack.cli._options import JsonOption
 from proxyrack.cli.output import console, mask_secret, print_json, print_table
 from proxyrack.config import (
-    Profile,
+    ProfileStore,
     load_settings,
     resolve_profile,
-    save_settings,
     validate_profile_name,
 )
 from proxyrack.errors import ProxyrackError
@@ -45,29 +44,26 @@ def add_cmd(
     Missing values are prompted for (default network: Enter to skip). When
     overwriting an existing profile, omitted options keep the stored values.
     """
+    # Validate before prompting so a bad name fails without any prompt.
     validate_profile_name(name)
-    settings = load_settings()
-    existing = settings.profiles.get(name)
+    store = ProfileStore()
+    existing = store.settings.profiles.get(name)
     if existing is not None and not force:
         typer.confirm(f"Profile {name!r} already exists. Overwrite?", abort=True)
-    if default_network is not None and default_network not in NETWORKS:
-        raise ProxyrackError(
-            f"unknown network {default_network!r}; known networks: {', '.join(sorted(NETWORKS))}"
-        )
-    if username is None:
-        username = existing.username if existing and existing.username else typer.prompt("Username")
-    if api_key is None:
-        api_key = (
-            existing.api_key
-            if existing and existing.api_key
-            else typer.prompt("API key", hide_input=True)
-        )
-    if default_network is None:
-        default_network = existing.default_network if existing else _prompt_default_network()
-    settings.profiles[name] = Profile(
-        name=name, username=username, api_key=api_key, default_network=default_network
+    if username is None and not (existing and existing.username):
+        username = typer.prompt("Username")
+    if api_key is None and not (existing and existing.api_key):
+        api_key = typer.prompt("API key", hide_input=True)
+    if default_network is None and existing is None:
+        default_network = _prompt_default_network()
+    store.add(
+        name,
+        username=username,
+        api_key=api_key,
+        default_network=default_network,
+        overwrite=force or existing is not None,
     )
-    save_settings(settings)
+    store.save()
     console.print(f"[green]Profile {name} saved.[/green]")
 
 
@@ -139,12 +135,9 @@ def show_cmd(
 @app.command("use")
 def use_cmd(name: Annotated[str, typer.Argument(help="Profile name")]) -> None:
     """Set the default profile."""
-    settings = load_settings()
-    if name not in settings.profiles:
-        known = ", ".join(sorted(settings.profiles)) or "(none configured)"
-        raise ProxyrackError(f"unknown profile {name!r}; known profiles: {known}")
-    settings.default_profile = name
-    save_settings(settings)
+    store = ProfileStore()
+    store.use(name)
+    store.save()
     console.print(f"[green]Default profile set to {name}.[/green]")
 
 
@@ -154,17 +147,11 @@ def remove_cmd(
     yes: Annotated[bool, typer.Option("--yes", help="Skip confirmation")] = False,
 ) -> None:
     """Remove a saved profile."""
-    settings = load_settings()
-    if name not in settings.profiles:
-        known = ", ".join(sorted(settings.profiles)) or "(none configured)"
-        raise ProxyrackError(f"unknown profile {name!r}; known profiles: {known}")
-    if name == settings.default_profile:
-        raise ProxyrackError(
-            f"profile {name!r} is the default profile; switch first with "
-            "`proxyrack profile use <other-name>`"
-        )
+    store = ProfileStore()
+    # Remove in memory first so unknown/default targets fail before the
+    # confirmation prompt; nothing persists until save().
+    store.remove(name)
     if not yes:
         typer.confirm(f"Remove profile {name!r}?", abort=True)
-    del settings.profiles[name]
-    save_settings(settings)
+    store.save()
     console.print(f"[green]Removed profile {name}.[/green]")
