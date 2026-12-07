@@ -7,7 +7,7 @@ from proxyrack.cli._options import (
     NetworkOption,
     make_proxy_control_client,
 )
-from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.cli.output import console, format_timestamp, print_json, print_table
 
 app = typer.Typer(help="Manage the dynamic IP whitelist (Proxy-Control API)", no_args_is_help=True)
 
@@ -29,7 +29,7 @@ def list_cmd(
             ("ID", lambda e: e.id),
             ("IP", lambda e: e.ip),
             ("Label", lambda e: e.label),
-            ("Expires", lambda e: e.expiration.time if e.expiration else None),
+            ("Expires", lambda e: format_timestamp(e.expiration.time if e.expiration else None)),
             ("Seconds left", lambda e: e.expiration.seconds if e.expiration else None),
         ],
         entries,
@@ -64,7 +64,7 @@ def add_cmd(
         return
     console.print(f"[green]Whitelisted {added.ip or ip}[/green] (id {added.id})")
     if added.expiration:
-        console.print(f"expires: {added.expiration.time}")
+        console.print(f"expires: {format_timestamp(added.expiration.time)}")
 
 
 @app.command("remove")

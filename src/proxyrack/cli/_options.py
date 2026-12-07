@@ -14,6 +14,7 @@ from proxyrack.config import (
     resolve_network,
     resolve_profile,
 )
+from proxyrack.errors import ProxyrackError
 from proxyrack.proxy_control import ProxyControlClient
 
 NetworkOption = Annotated[
@@ -21,6 +22,12 @@ NetworkOption = Annotated[
     typer.Option("--network", help="Proxy network key (see `proxyrack networks list`)"),
 ]
 JsonOption = Annotated[bool, typer.Option("--json", help="Output raw API JSON")]
+
+
+def ensure_session_has_port(port: int | None, session: str | None) -> None:
+    """A named session only exists on a sticky port; routing commands need both."""
+    if session is not None and port is None:
+        raise ProxyrackError("--session requires --port <N>")
 
 
 def current_profile(settings: Settings) -> Profile | None:

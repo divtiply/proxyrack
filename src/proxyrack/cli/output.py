@@ -50,7 +50,8 @@ def format_params(params: dict) -> str | None:
 def format_timestamp(value: int | str | None) -> str | None:
     """Render an expiry moment (unix seconds or ISO string) as local time.
 
-    A string the API returns in an unparseable format is passed through as-is.
+    A naive ISO string is treated as UTC. A string the API returns in an
+    unparseable format is passed through as-is.
     """
     if value is None:
         return None

@@ -6,6 +6,7 @@ import typer
 from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
+    ensure_session_has_port,
     make_proxy_control_client,
 )
 from proxyrack.cli.output import console, format_params, format_timestamp, print_json, print_table
@@ -117,8 +118,7 @@ def release_cmd(
     json_output: JsonOption = False,
 ) -> None:
     """Release one sticky session by port, or all of them."""
-    if session is not None and port is None:
-        raise ProxyrackError("--session requires --port <N>")
+    ensure_session_has_port(port, session)
     if (port is None) == (not release_all):
         raise ProxyrackError("specify exactly one of --port <N> or --all")
     with make_proxy_control_client(network, port=port, session=session) as client:

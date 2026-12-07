@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 
 from proxyrack.cli._options import make_proxy_control_client
 from proxyrack.cli.main import app, main
+from proxyrack.cli.output import format_timestamp
 from proxyrack.config import load_settings
 
 runner = CliRunner()
@@ -26,6 +27,11 @@ SAMPLE_SESSIONS = [
         },
     }
 ]
+
+
+def test_format_timestamp_passthrough_and_none():
+    assert format_timestamp(None) is None
+    assert format_timestamp("not-a-date") == "not-a-date"
 
 
 def set_credentials(monkeypatch):
@@ -433,7 +439,7 @@ SAMPLE_WHITELIST = [
         "ip": "203.0.113.7",
         "label": "office",
         "expiration": {
-            "time": "2026-12-02T22:39Z",
+            "time": "2026-12-02T10:39Z",
             "seconds": 59,
             "unixTimestamp": 1796164795,
         },
@@ -451,6 +457,8 @@ def test_whitelist_list_table(monkeypatch, httpx2_mock):
     assert "C5Ctf9gOR" in result.output
     assert "203.0.113.7" in result.output
     assert "office" in result.output
+    assert "2026-12-02" in result.output
+    assert "2026-12-02T22:39Z" not in result.output
 
 
 def test_whitelist_list_json(monkeypatch, httpx2_mock):
@@ -473,6 +481,8 @@ def test_whitelist_add_defaults_to_current_ip(monkeypatch, httpx2_mock):
     body = json.loads(route.calls.last.request.content)
     assert body == {"expireTime": "86400"}
     assert "Whitelisted" in result.output
+    assert "2026-12-02" in result.output
+    assert "2026-12-02T22:39Z" not in result.output
 
 
 def test_whitelist_add_plain_text_reply_fails_with_payload(monkeypatch, httpx2_mock):

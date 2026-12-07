@@ -5,6 +5,7 @@ import typer
 from proxyrack.cli._options import (
     JsonOption,
     NetworkOption,
+    ensure_session_has_port,
     make_proxy_control_client,
 )
 from proxyrack.cli.output import (
@@ -14,7 +15,6 @@ from proxyrack.cli.output import (
     print_raw,
     print_table,
 )
-from proxyrack.errors import ProxyrackError
 from proxyrack.models import AccountStats
 
 app = typer.Typer(help="Usage stats (Proxy-Control API)", no_args_is_help=True)
@@ -119,7 +119,7 @@ def stats_cmd(
         str | None,
         typer.Option(
             "--session",
-            help="Named session on the sticky port (gets its own proxy binding)",
+            help="Named session on the sticky port (gets its own proxy binding, requires --port)",
         ),
     ] = None,
     network: NetworkOption = None,
@@ -130,8 +130,7 @@ def stats_cmd(
     Exit IP and request params describe the proxy serving this request;
     select it with --port and --session.
     """
-    if session is not None and port is None:
-        raise ProxyrackError("--session requires --port <N>")
+    ensure_session_has_port(port, session)
     with make_proxy_control_client(network, port=port, session=session) as client:
         stats = client.stats()
     if json_output:
