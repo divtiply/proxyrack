@@ -1,3 +1,13 @@
+## v0.3.0 (2026-12-07)
+
+### Feat
+
+- **cli**: add version command
+
+### Fix
+
+- **cli**: make version test pass on linux arch
+
 ## v0.2.0 (2026-12-07)
 
 ### Feat

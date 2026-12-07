@@ -4,7 +4,7 @@ from proxyrack.account import AccountClient
 from proxyrack.errors import ApiError, ProxyrackError
 from proxyrack.proxy_control import ProxyControlClient
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AccountClient",
