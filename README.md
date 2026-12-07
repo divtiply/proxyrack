@@ -68,6 +68,8 @@ default_network = "unmetered"
 
 ```sh
 proxyrack networks list
+# Naming a sticky session: commands that route traffic through it take --port/--session
+# (stats, release); `sessions show` is a pure lookup and takes the port or name as an argument.
 proxyrack sessions list --network unmetered
 proxyrack sessions list --wide
 proxyrack sessions show 10001    # sticky session info by port or session name

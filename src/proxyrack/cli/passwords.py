@@ -7,7 +7,7 @@ from proxyrack.cli._options import (
     NetworkOption,
     make_proxy_control_client,
 )
-from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.cli.output import console, format_timestamp, print_json, print_table
 from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(help="Temporary passwords (Proxy-Control API)", no_args_is_help=True)
@@ -29,7 +29,7 @@ def list_cmd(
         [
             ("ID", lambda p: p.id),
             ("Label", lambda p: p.label),
-            ("Expires", lambda p: p.expiration.time if p.expiration else None),
+            ("Expires", lambda p: format_timestamp(p.expiration.time if p.expiration else None)),
             ("Seconds left", lambda p: p.expiration.seconds if p.expiration else None),
         ],
         passwords,
@@ -61,4 +61,4 @@ def create_cmd(
     console.print(f"label:    {created.label}")
     console.print(f"password: [bold]{created.password}[/bold]")
     if created.expiration:
-        console.print(f"expires:  {created.expiration.time}")
+        console.print(f"expires:  {format_timestamp(created.expiration.time)}")

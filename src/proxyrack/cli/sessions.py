@@ -8,19 +8,13 @@ from proxyrack.cli._options import (
     NetworkOption,
     make_proxy_control_client,
 )
-from proxyrack.cli.output import console, print_json, print_table
+from proxyrack.cli.output import console, format_params, format_timestamp, print_json, print_table
 from proxyrack.errors import ProxyrackError
 from proxyrack.models import StickySession
 
 app = typer.Typer(
     help="Inspect and release sticky sessions (Proxy-Control API)", no_args_is_help=True
 )
-
-
-def _format_params(params: dict) -> str | None:
-    if not params:
-        return None
-    return " ".join(f"{key}={value}" for key, value in params.items())
 
 
 def _session_label(session: StickySession) -> str | None:
@@ -40,8 +34,8 @@ def _table_columns(wide: bool) -> list[tuple[str, Callable[[Any], Any]]]:
         ("City", lambda s: s.proxy.city if s.proxy else None),
         ("ISP", lambda s: s.proxy.isp if s.proxy else None),
         ("Online", lambda s: s.proxy.online if s.proxy else None),
-        ("Expires", lambda s: s.expire_time),
-        ("Params", lambda s: _format_params(s.request_params)),
+        ("Expires", lambda s: format_timestamp(s.expire_time)),
+        ("Params", lambda s: format_params(s.request_params)),
     ]
     if not wide:
         narrow = {"Proxy ID", "City", "ISP", "Params"}

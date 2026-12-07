@@ -1,5 +1,6 @@
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -38,6 +39,31 @@ def _cell(value: Any) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
     return str(value)
+
+
+def format_params(params: dict) -> str | None:
+    if not params:
+        return None
+    return " ".join(f"{key}={value}" for key, value in params.items())
+
+
+def format_timestamp(value: int | str | None) -> str | None:
+    """Render an expiry moment (unix seconds or ISO string) as local time.
+
+    A string the API returns in an unparseable format is passed through as-is.
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            return value
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=UTC)
+    else:
+        moment = datetime.fromtimestamp(value, tz=UTC)
+    return moment.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
 def print_table(

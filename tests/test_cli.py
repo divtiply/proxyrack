@@ -360,6 +360,8 @@ def test_sessions_show_table(monkeypatch, httpx2_mock):
     assert "sess-main" in result.output
     assert "88.175.18.203" in result.output
     assert "Free SAS" in result.output
+    assert "2024-03-19" in result.output
+    assert "2024-03-19T14:32:36Z" not in result.output
 
 
 def test_sessions_show_resolves_session_name(monkeypatch, httpx2_mock):
@@ -557,8 +559,10 @@ def test_sessions_list_wide_columns(monkeypatch, httpx2_mock):
         "Free SAS",
         "autoReplace=city country=fr ttl=600s",
         "88.175.18.203",
+        "2024-03-19",
     ):
         assert expected in result.output
+    assert "2024-03-19T14:32:36Z" not in result.output
 
 
 def test_release_requires_port_or_all(monkeypatch):
@@ -687,6 +691,13 @@ def test_client_factory_defaults(monkeypatch):
     assert client.username == "user"
 
 
+def test_usage_stats_session_requires_port(monkeypatch):
+    set_credentials(monkeypatch)
+    result = runner.invoke(app, ["usage", "stats", "--network", "unmetered", "--session", "mgr"])
+    assert result.exit_code == 1
+    assert "--session requires --port" in str(result.exception)
+
+
 def test_usage_stats_port_and_session_rows(monkeypatch, httpx2_mock):
     set_credentials(monkeypatch)
     httpx2_mock.get("http://api.proxyrack.net/stats").respond(json=SAMPLE_STATS)
@@ -707,6 +718,47 @@ def test_usage_stats_port_and_session_rows(monkeypatch, httpx2_mock):
     assert result.exit_code == 0
     assert "grillR2" in result.output
     assert "10001" in result.output
+
+
+def test_passwords_list_table(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.get("http://api.proxyrack.net/v1-beta/passwords").respond(
+        json=[
+            {
+                "id": "pw1",
+                "label": "ci",
+                "expiration": {"time": "2024-03-19T14:32:36Z", "seconds": 120},
+            }
+        ]
+    )
+    result = runner.invoke(
+        app, ["passwords", "list", "--network", "unmetered"], env={"COLUMNS": "250"}
+    )
+    assert result.exit_code == 0
+    assert "ci" in result.output
+    assert "2024-03-19" in result.output
+    assert "2024-03-19T14:32:36Z" not in result.output
+    assert "120" in result.output
+
+
+def test_passwords_create_shows_formatted_expiry(monkeypatch, httpx2_mock):
+    set_credentials(monkeypatch)
+    httpx2_mock.post("http://api.proxyrack.net/v1-beta/passwords").respond(
+        json={
+            "id": "pw1",
+            "label": "ci-job",
+            "password": "secret",
+            "expiration": {"time": "2024-03-19T14:32:36Z", "seconds": 300},
+        }
+    )
+    result = runner.invoke(
+        app,
+        ["passwords", "create", "--label", "ci-job", "--ttl", "300", "--network", "unmetered"],
+    )
+    assert result.exit_code == 0
+    assert "secret" in result.output
+    assert "2024-03-19" in result.output
+    assert "2024-03-19T14:32:36Z" not in result.output
 
 
 def test_geo_countries_lines(monkeypatch, httpx2_mock):
@@ -838,9 +890,10 @@ def test_usage_stats_extended_table(monkeypatch, httpx2_mock):
         "PR2XUV7DVH",
         "Expires at",
         "Expires in (seconds)",
-        '"country": "fr"',
+        "country=fr",
     ):
         assert expected in result.output
+    assert "full payload" not in result.output
 
 
 def test_usage_stats_minimal_payload(monkeypatch, httpx2_mock):

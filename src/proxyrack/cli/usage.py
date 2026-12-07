@@ -1,5 +1,3 @@
-import json
-from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
@@ -9,7 +7,14 @@ from proxyrack.cli._options import (
     NetworkOption,
     make_proxy_control_client,
 )
-from proxyrack.cli.output import console, print_json, print_raw, print_table
+from proxyrack.cli.output import (
+    format_params,
+    format_timestamp,
+    print_json,
+    print_raw,
+    print_table,
+)
+from proxyrack.errors import ProxyrackError
 from proxyrack.models import AccountStats
 
 app = typer.Typer(help="Usage stats (Proxy-Control API)", no_args_is_help=True)
@@ -28,13 +33,6 @@ def _format_bytes(value: int | None) -> str | None:
     return None if value is None else f"{_human_bytes(value)} ({value})"
 
 
-def _format_timestamp(value: int | None) -> str | None:
-    if value is None:
-        return None
-    moment = datetime.fromtimestamp(value, tz=UTC).astimezone()
-    return moment.strftime("%Y-%m-%d %H:%M:%S %Z")
-
-
 def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
     if stats.concurrent is not None:
@@ -46,7 +44,7 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
         if stats.release.limit is not None:
             rows.append(("Releases limit", str(stats.release.limit)))
     if stats.interval is not None:
-        expires_at = _format_timestamp(stats.interval.timestamp)
+        expires_at = format_timestamp(stats.interval.timestamp)
         if expires_at:
             rows.append(("Expires at", expires_at))
         if stats.interval.seconds is not None:
@@ -88,8 +86,9 @@ def _stats_rows(stats: AccountStats) -> list[tuple[str, str]]:
         rows.append(("Exit IP", "; ".join(bits)))
     if info and info.proxy_id:
         rows.append(("Proxy ID", info.proxy_id))
-    if stats.request_params:
-        rows.append(("Request params", json.dumps(stats.request_params, sort_keys=True)))
+    params = format_params(stats.request_params)
+    if params:
+        rows.append(("Request params", params))
     return rows
 
 
@@ -131,6 +130,8 @@ def stats_cmd(
     Exit IP and request params describe the proxy serving this request;
     select it with --port and --session.
     """
+    if session is not None and port is None:
+        raise ProxyrackError("--session requires --port <N>")
     with make_proxy_control_client(network, port=port, session=session) as client:
         stats = client.stats()
     if json_output:
@@ -148,4 +149,3 @@ def stats_cmd(
         [("Key", lambda row: row[0]), ("Value", lambda row: row[1])],
         rows,
     )
-    console.print("[dim]full payload: add --json[/dim]")
