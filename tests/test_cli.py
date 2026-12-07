@@ -928,7 +928,7 @@ def test_version_command_and_flag():
     expected_version = importlib.metadata.version("proxyrack")
     pattern = (
         rf"proxyrack {re.escape(expected_version)} "
-        r"\([a-z]+ \d+\.\d+\.\d+, [a-z]+-[a-z0-9]+\)\n"
+        r"\([a-z]+ \d+\.\d+\.\d+, [a-z]+-[a-z0-9_]+\)\n"
     )
     for args in (["version"], ["--version"]):
         result = runner.invoke(app, args)

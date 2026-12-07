@@ -39,7 +39,7 @@ from proxyrack.cli import (
     whitelist as whitelist_commands,
 )
 from proxyrack.cli._context import set_profile_name, set_verbose
-from proxyrack.cli.output import err_console, print_json
+from proxyrack.cli.output import err_console, print_json, print_raw
 from proxyrack.errors import ProxyrackError
 
 app = typer.Typer(
@@ -59,7 +59,7 @@ def _version_line() -> str:
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(_version_line())
+        print_raw(_version_line())
         raise typer.Exit()
 
 
@@ -109,7 +109,7 @@ app.add_typer(config_commands.app, name="config")
 
 
 def version_command() -> None:
-    typer.echo(_version_line())
+    print_raw(_version_line())
 
 
 app.command(name="proxy-url", help="Compose a ready-to-use proxy URL (local only)")(
