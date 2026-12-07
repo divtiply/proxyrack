@@ -33,6 +33,21 @@ def set_credentials(monkeypatch):
     monkeypatch.setenv("PROXYRACK_API_KEY", "key")
 
 
+def add_profile(
+    name, *, username=None, api_key=None, default_network=None, force=False, input=None
+):
+    args = ["profile", "add", name]
+    if username is not None:
+        args.extend(["--username", username])
+    if api_key is not None:
+        args.extend(["--api-key", api_key])
+    if default_network is not None:
+        args.extend(["--default-network", default_network])
+    if force:
+        args.append("--force")
+    return runner.invoke(app, args, input=input)
+
+
 def test_networks_list_table():
     result = runner.invoke(app, ["networks", "list"], env={"COLUMNS": "250"})
     assert result.exit_code == 0
@@ -128,11 +143,7 @@ def test_config_set_rejects_credentials_key():
 
 
 def test_profile_add_with_flags():
-    result = runner.invoke(
-        app,
-        ["profile", "add", "main", "--username", "user", "--api-key", "secret123"],
-        input="\n",
-    )
+    result = add_profile("main", username="user", api_key="secret123", input="\n")
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network is None
     result = runner.invoke(app, ["profile", "list"])
@@ -142,7 +153,7 @@ def test_profile_add_with_flags():
 
 
 def test_profile_add_interactive_missing_values():
-    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n\n")
+    result = add_profile("main", input="user\nsecret123\n\n")
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "secret123" not in result.output
@@ -150,74 +161,42 @@ def test_profile_add_interactive_missing_values():
 
 
 def test_profile_add_interactive_network_prompt():
-    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\nnope\nmobile\n")
+    result = add_profile("main", input="user\nsecret123\nnope\nmobile\n")
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network == "mobile"
 
 
 def test_profile_add_cancelled_at_network_prompt_saves_nothing():
-    result = runner.invoke(app, ["profile", "add", "main"], input="user\nsecret123\n")
+    result = add_profile("main", input="user\nsecret123\n")
     assert result.exit_code != 0
     assert load_settings().profiles == {}
 
 
 def test_profile_add_rejects_bad_name():
-    result = runner.invoke(app, ["profile", "add", "bad name"])
+    result = add_profile("bad name")
     assert result.exit_code == 1
     assert "invalid profile name" in str(result.exception)
 
 
 def test_profile_add_rejects_unknown_network():
-    result = runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "u",
-            "--api-key",
-            "k",
-            "--default-network",
-            "bogus",
-        ],
-    )
+    result = add_profile("main", username="u", api_key="k", default_network="bogus")
     assert result.exit_code == 1
     assert "unknown network" in str(result.exception)
 
 
 def test_profile_add_overwrite_needs_confirmation():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
-    result = runner.invoke(
-        app, ["profile", "add", "main", "--username", "b", "--api-key", "k2"], input="n\n"
-    )
+    add_profile("main", username="a", api_key="k1", input="\n")
+    result = add_profile("main", username="b", api_key="k2", input="n\n")
     assert result.exit_code != 0
-    result = runner.invoke(
-        app,
-        ["profile", "add", "main", "--username", "b", "--api-key", "k2", "--force"],
-        input="\n",
-    )
+    result = add_profile("main", username="b", api_key="k2", force=True, input="\n")
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "b" in result.output
 
 
 def test_profile_add_overwrite_keeps_stored_values():
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "a",
-            "--api-key",
-            "k1",
-            "--default-network",
-            "mobile",
-        ],
-    )
-    result = runner.invoke(app, ["profile", "add", "main", "--username", "b", "--force"])
+    add_profile("main", username="a", api_key="k1", default_network="mobile")
+    result = add_profile("main", username="b", force=True)
     assert result.exit_code == 0
     profile = load_settings().profiles["main"]
     assert profile.username == "b"
@@ -226,8 +205,8 @@ def test_profile_add_overwrite_keeps_stored_values():
 
 
 def test_profile_use_sets_default():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
-    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"], input="\n")
+    add_profile("main", username="a", api_key="k1", input="\n")
+    add_profile("work", username="b", api_key="k2", input="\n")
     result = runner.invoke(app, ["profile", "use", "work"])
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
@@ -241,8 +220,8 @@ def test_profile_use_unknown_fails():
 
 
 def test_profile_remove_default_forbidden():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
-    runner.invoke(app, ["profile", "add", "work", "--username", "b", "--api-key", "k2"], input="\n")
+    add_profile("main", username="a", api_key="k1", input="\n")
+    add_profile("work", username="b", api_key="k2", input="\n")
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["profile", "remove", "main", "--yes"])
     assert result.exit_code == 1
@@ -252,60 +231,21 @@ def test_profile_remove_default_forbidden():
 
 
 def test_profile_remove_needs_confirmation():
-    runner.invoke(app, ["profile", "add", "main", "--username", "a", "--api-key", "k1"], input="\n")
+    add_profile("main", username="a", api_key="k1", input="\n")
     result = runner.invoke(app, ["profile", "remove", "main"], input="n\n")
     assert result.exit_code != 0
 
 
 def test_single_profile_fallback_and_network_from_profile():
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "u",
-            "--api-key",
-            "p",
-            "--default-network",
-            "mobile",
-        ],
-    )
+    add_profile("main", username="u", api_key="p", default_network="mobile")
     result = runner.invoke(app, ["proxy-url", "--format", "host-port"])
     assert result.exit_code == 0
     assert "mobile.residential.proxyrack.net:10000" in result.output
 
 
 def test_profile_flag_selects_network():
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "u",
-            "--api-key",
-            "p",
-            "--default-network",
-            "mobile",
-        ],
-    )
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "work",
-            "--username",
-            "u",
-            "--api-key",
-            "p",
-            "--default-network",
-            "usa-static",
-        ],
-    )
+    add_profile("main", username="u", api_key="p", default_network="mobile")
+    add_profile("work", username="u", api_key="p", default_network="usa-static")
     result = runner.invoke(app, ["--profile", "work", "proxy-url", "--format", "host-port"])
     assert result.exit_code == 0
     assert "usa.static.proxyrack.net:10000" in result.output
@@ -313,34 +253,8 @@ def test_profile_flag_selects_network():
 
 def test_profile_env_selects(monkeypatch):
     monkeypatch.setenv("PROXYRACK_PROFILE", "work")
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "u",
-            "--api-key",
-            "p",
-            "--default-network",
-            "mobile",
-        ],
-    )
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "work",
-            "--username",
-            "u",
-            "--api-key",
-            "p",
-            "--default-network",
-            "usa-static",
-        ],
-    )
+    add_profile("main", username="u", api_key="p", default_network="mobile")
+    add_profile("work", username="u", api_key="p", default_network="usa-static")
     result = runner.invoke(app, ["proxy-url", "--format", "host-port"])
     assert result.exit_code == 0
     assert "usa.static.proxyrack.net:10000" in result.output
@@ -354,11 +268,7 @@ def test_unknown_profile_flag_fails(monkeypatch):
 
 
 def test_config_show_includes_current_profile():
-    runner.invoke(
-        app,
-        ["profile", "add", "main", "--username", "user", "--api-key", "supersecret123"],
-        input="\n",
-    )
+    add_profile("main", username="user", api_key="supersecret123", input="\n")
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["config", "show"])
     assert result.exit_code == 0
@@ -367,20 +277,7 @@ def test_config_show_includes_current_profile():
 
 
 def test_proxy_url_composes_from_profile():
-    runner.invoke(
-        app,
-        [
-            "profile",
-            "add",
-            "main",
-            "--username",
-            "user",
-            "--api-key",
-            "pass",
-            "--default-network",
-            "mobile",
-        ],
-    )
+    add_profile("main", username="user", api_key="pass", default_network="mobile")
     result = runner.invoke(
         app,
         ["proxy-url", "--country", "us", "--session", "s1"],

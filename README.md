@@ -160,10 +160,11 @@ with ProxyControlClient(username, api_key, "unmetered.residential.proxyrack.net"
 
 ```sh
 uv sync
-uv run pytest
 uv run ruff check .
 uv run ruff format .
+uv run jscpd src tests --exit-code
 uv run ty check src tests
+uv run pytest
 ```
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org) via [commitizen](https://commitizen-tools.github.io/commitizen/):

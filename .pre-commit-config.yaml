@@ -39,6 +39,13 @@ repos:
         language: system
         pass_filenames: false
         groups: [ci]
+      - id: jscpd
+        name: jscpd
+        entry: uv run jscpd src tests --exit-code
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        groups: [ci]
       - id: ty
         name: ty check
         entry: uv run ty check src tests
