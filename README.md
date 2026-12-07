@@ -126,7 +126,7 @@ proxyrack proxy-url --network unmetered --country US --geo-db ipinfo
 proxyrack proxy-url --network unmetered --refresh-minutes 10 --auto-replace strict --format host-port-user-pass
 ```
 
-List commands print human-readable tables by default; add `--json` for raw API output. `--verbose` logs each request's method and URL (never credentials).
+List commands print human-readable tables by default; add `--json` for raw API output. `--verbose` logs each request's method and URL (never credentials). `proxyrack version` (same as `--version`) prints the CLI version without touching the API.
 
 ### API response codes
 

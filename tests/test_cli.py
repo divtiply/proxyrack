@@ -1,4 +1,6 @@
+import importlib.metadata
 import json
+import re
 import sys
 
 import pytest
@@ -920,3 +922,15 @@ def test_usage_stats_minimal_payload(monkeypatch, httpx2_mock):
     assert result.exit_code == 0
     assert "Releases used" in result.output
     assert "Bandwidth" not in result.output
+
+
+def test_version_command_and_flag():
+    expected_version = importlib.metadata.version("proxyrack")
+    pattern = (
+        rf"proxyrack {re.escape(expected_version)} "
+        r"\([a-z]+ \d+\.\d+\.\d+, [a-z]+-[a-z0-9]+\)\n"
+    )
+    for args in (["version"], ["--version"]):
+        result = runner.invoke(app, args)
+        assert result.exit_code == 0, result.output
+        assert re.fullmatch(pattern, result.output), result.output

@@ -1,7 +1,10 @@
+import platform
+import sys
 from typing import Annotated
 
 import typer
 
+from proxyrack import __version__
 from proxyrack.cli import (
     config as config_commands,
 )
@@ -46,8 +49,31 @@ app = typer.Typer(
 )
 
 
+def _version_line() -> str:
+    return (
+        f"proxyrack {__version__} "
+        f"({sys.implementation.name} {platform.python_version()}, "
+        f"{platform.system().lower()}-{platform.machine().lower()})"
+    )
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(_version_line())
+        raise typer.Exit()
+
+
 @app.callback()
 def root(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show the CLI version and exit",
+        ),
+    ] = False,
     verbose: Annotated[
         bool,
         typer.Option(
@@ -80,9 +106,16 @@ app.add_typer(subusers_commands.app, name="sub-users")
 app.add_typer(networks_commands.app, name="networks")
 app.add_typer(profile_commands.app, name="profile")
 app.add_typer(config_commands.app, name="config")
+
+
+def version_command() -> None:
+    typer.echo(_version_line())
+
+
 app.command(name="proxy-url", help="Compose a ready-to-use proxy URL (local only)")(
     proxy_url.proxy_url
 )
+app.command(name="version", help="Show the CLI version (local only)")(version_command)
 
 
 def main() -> None:
