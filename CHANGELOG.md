@@ -1,3 +1,9 @@
+## v0.4.0 (2026-12-07)
+
+### Feat
+
+- require python >=3.12 and adopt modern ruff rule set
+
 ## v0.3.0 (2026-12-07)
 
 ### Feat
