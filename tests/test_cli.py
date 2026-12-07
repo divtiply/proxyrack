@@ -11,6 +11,9 @@ from proxyrack.config import load_settings
 
 runner = CliRunner()
 
+# Fixture timestamps asserted on date parts sit mid-day UTC (~10:39Z): the CLI
+# renders local time, so late-day UTC fixtures roll past midnight for UTC+
+# offsets, and TZ can't be patched cross-platform (Windows ignores TZ env).
 SAMPLE_SESSIONS = [
     {
         "id": "sess-main",
