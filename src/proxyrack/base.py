@@ -1,5 +1,5 @@
 import json
-from typing import Any, Self, TypeVar
+from typing import Any, Self
 
 import httpx2
 from pydantic import BaseModel, ValidationError
@@ -8,14 +8,12 @@ from proxyrack.errors import ApiError, ProxyrackError
 
 _DETAIL_KEYS = ("message", "error", "detail", "msg")
 
-ModelT = TypeVar("ModelT", bound=BaseModel)
-
 
 def unexpected_reply(raw: object) -> ProxyrackError:
     return ProxyrackError("unexpected API reply; the raw response is printed below", raw=raw)
 
 
-def validated(raw: object, model: type[ModelT]) -> ModelT:
+def validated[ModelT: BaseModel](raw: object, model: type[ModelT]) -> ModelT:
     """Validate a reply against a model, or fail cleanly carrying the raw payload."""
     try:
         return model.model_validate(raw)
@@ -23,7 +21,7 @@ def validated(raw: object, model: type[ModelT]) -> ModelT:
         raise unexpected_reply(raw) from None
 
 
-def validated_list(raw: object, model: type[ModelT]) -> list[ModelT]:
+def validated_list[ModelT: BaseModel](raw: object, model: type[ModelT]) -> list[ModelT]:
     if not isinstance(raw, list):
         raise unexpected_reply(raw)
     try:

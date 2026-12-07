@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from typing import Annotated, Any
 
 import typer
@@ -59,15 +60,13 @@ def list_cmd(
     rows = sorted_networks()
 
     username = api_key = None
-    try:
+    with suppress(ProxyrackError):
         username, api_key = resolve_credentials(profile)
-    except ProxyrackError:
-        pass
     availability: dict[str, bool | None] = {}
     if username is not None and api_key is not None:
         with ThreadPoolExecutor(max_workers=len(rows)) as pool:
             results = pool.map(lambda row: _probe_network(row, username, api_key), rows)
-        availability = {row.key: result for row, result in zip(rows, results)}
+        availability = {row.key: result for row, result in zip(rows, results, strict=True)}
 
     if json_output:
         print_json(_rows_json(rows, default_network, availability))

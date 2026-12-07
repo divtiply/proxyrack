@@ -24,7 +24,7 @@ Plus local helpers for day-to-day use:
 
 ## Installation
 
-Requires Python >= 3.11 and [uv](https://docs.astral.sh/uv/).
+Requires Python >= 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 git clone https://github.com/divtiply/proxyrack

@@ -100,8 +100,8 @@ def save_settings(settings: Settings, path: Path | None = None) -> Path:
         with os.fdopen(fd, "wb") as handle:
             tomli_w.dump(data, handle)
         # O_CREAT mode only applies at creation: tighten a reused leftover too.
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, file)
+        tmp.chmod(0o600)
+        tmp.replace(file)
     finally:
         with suppress(OSError):
             tmp.unlink()

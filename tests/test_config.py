@@ -68,30 +68,35 @@ def test_validate_profile_name():
 
 def test_resolve_profile_explicit_flag():
     profile = resolve_profile("work", make_settings())
-    assert profile is not None and profile.name == "work"
+    assert profile is not None
+    assert profile.name == "work"
 
 
 def test_resolve_profile_env(monkeypatch):
     monkeypatch.setenv("PROXYRACK_PROFILE", "work")
     profile = resolve_profile(None, make_settings())
-    assert profile is not None and profile.name == "work"
+    assert profile is not None
+    assert profile.name == "work"
 
 
 def test_resolve_profile_flag_wins_over_env(monkeypatch):
     monkeypatch.setenv("PROXYRACK_PROFILE", "work")
     profile = resolve_profile("main", make_settings())
-    assert profile is not None and profile.name == "main"
+    assert profile is not None
+    assert profile.name == "main"
 
 
 def test_resolve_profile_default_profile_key():
     profile = resolve_profile(None, make_settings())
-    assert profile is not None and profile.name == "main"
+    assert profile is not None
+    assert profile.name == "main"
 
 
 def test_resolve_profile_single_profile_fallback():
     settings = Settings(profiles={"only": Profile(name="only")})
     profile = resolve_profile(None, settings)
-    assert profile is not None and profile.name == "only"
+    assert profile is not None
+    assert profile.name == "only"
 
 
 def test_resolve_profile_multiple_without_selection_raises():
@@ -159,7 +164,7 @@ def test_save_settings_failed_write_keeps_old_file(tmp_path, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr("proxyrack.config.tomli_w.dump", broken_dump)
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="disk full"):
         save_settings(make_settings(), path)
     assert path.read_bytes() == original
     assert list(tmp_path.glob("*.tmp")) == []

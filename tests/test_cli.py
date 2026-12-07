@@ -45,7 +45,7 @@ def set_credentials(monkeypatch):
 
 
 def add_profile(
-    name, *, username=None, api_key=None, default_network=None, force=False, input=None
+    name, *, username=None, api_key=None, default_network=None, force=False, stdin=None
 ):
     args = ["profile", "add", name]
     if username is not None:
@@ -56,7 +56,7 @@ def add_profile(
         args.extend(["--default-network", default_network])
     if force:
         args.append("--force")
-    return runner.invoke(app, args, input=input)
+    return runner.invoke(app, args, input=stdin)
 
 
 def test_networks_list_table():
@@ -154,7 +154,7 @@ def test_config_set_rejects_credentials_key():
 
 
 def test_profile_add_with_flags():
-    result = add_profile("main", username="user", api_key="secret123", input="\n")
+    result = add_profile("main", username="user", api_key="secret123", stdin="\n")
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network is None
     result = runner.invoke(app, ["profile", "list"])
@@ -164,7 +164,7 @@ def test_profile_add_with_flags():
 
 
 def test_profile_add_interactive_missing_values():
-    result = add_profile("main", input="user\nsecret123\n\n")
+    result = add_profile("main", stdin="user\nsecret123\n\n")
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "secret123" not in result.output
@@ -172,13 +172,13 @@ def test_profile_add_interactive_missing_values():
 
 
 def test_profile_add_interactive_network_prompt():
-    result = add_profile("main", input="user\nsecret123\nnope\nmobile\n")
+    result = add_profile("main", stdin="user\nsecret123\nnope\nmobile\n")
     assert result.exit_code == 0
     assert load_settings().profiles["main"].default_network == "mobile"
 
 
 def test_profile_add_cancelled_at_network_prompt_saves_nothing():
-    result = add_profile("main", input="user\nsecret123\n")
+    result = add_profile("main", stdin="user\nsecret123\n")
     assert result.exit_code != 0
     assert load_settings().profiles == {}
 
@@ -196,10 +196,10 @@ def test_profile_add_rejects_unknown_network():
 
 
 def test_profile_add_overwrite_needs_confirmation():
-    add_profile("main", username="a", api_key="k1", input="\n")
-    result = add_profile("main", username="b", api_key="k2", input="n\n")
+    add_profile("main", username="a", api_key="k1", stdin="\n")
+    result = add_profile("main", username="b", api_key="k2", stdin="n\n")
     assert result.exit_code != 0
-    result = add_profile("main", username="b", api_key="k2", force=True, input="\n")
+    result = add_profile("main", username="b", api_key="k2", force=True, stdin="\n")
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
     assert "b" in result.output
@@ -216,8 +216,8 @@ def test_profile_add_overwrite_keeps_stored_values():
 
 
 def test_profile_use_sets_default():
-    add_profile("main", username="a", api_key="k1", input="\n")
-    add_profile("work", username="b", api_key="k2", input="\n")
+    add_profile("main", username="a", api_key="k1", stdin="\n")
+    add_profile("work", username="b", api_key="k2", stdin="\n")
     result = runner.invoke(app, ["profile", "use", "work"])
     assert result.exit_code == 0
     result = runner.invoke(app, ["profile", "list"])
@@ -231,8 +231,8 @@ def test_profile_use_unknown_fails():
 
 
 def test_profile_remove_default_forbidden():
-    add_profile("main", username="a", api_key="k1", input="\n")
-    add_profile("work", username="b", api_key="k2", input="\n")
+    add_profile("main", username="a", api_key="k1", stdin="\n")
+    add_profile("work", username="b", api_key="k2", stdin="\n")
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["profile", "remove", "main", "--yes"])
     assert result.exit_code == 1
@@ -242,7 +242,7 @@ def test_profile_remove_default_forbidden():
 
 
 def test_profile_remove_needs_confirmation():
-    add_profile("main", username="a", api_key="k1", input="\n")
+    add_profile("main", username="a", api_key="k1", stdin="\n")
     result = runner.invoke(app, ["profile", "remove", "main"], input="n\n")
     assert result.exit_code != 0
 
@@ -279,7 +279,7 @@ def test_unknown_profile_flag_fails(monkeypatch):
 
 
 def test_config_show_includes_current_profile():
-    add_profile("main", username="user", api_key="supersecret123", input="\n")
+    add_profile("main", username="user", api_key="supersecret123", stdin="\n")
     runner.invoke(app, ["profile", "use", "main"])
     result = runner.invoke(app, ["config", "show"])
     assert result.exit_code == 0
